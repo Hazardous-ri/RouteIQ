@@ -46,69 +46,72 @@ function Register() {
     };
 
     return (
-        <div className="min-h-[calc(100vh-150px)] flex items-center justify-center p-4">
-            <div className="w-full max-w-md bg-gray-900 border border-gray-800 rounded-2xl p-8 shadow-2xl space-y-6">
+        <div className="min-h-[calc(100vh-140px)] flex items-center justify-center p-4">
+            <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded p-6 shadow-2xl space-y-5">
                 
                 {/* Header */}
-                <div className="text-center space-y-2">
-                    <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-600/20 border border-blue-500/30 text-2xl mb-1">
-                        ⚡
+                <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 rounded bg-blue-600 flex items-center justify-center text-white font-bold text-xs">
+                            R
+                        </div>
+                        <span className="text-sm font-bold text-white tracking-tight">
+                            RouteIQ
+                        </span>
                     </div>
-                    <h1 className="text-2xl font-extrabold text-white tracking-tight">
-                        Create RouteIQ Account
+                    <h1 className="text-lg font-bold text-white pt-2">
+                        Create an account
                     </h1>
-                    <p className="text-xs text-gray-400">
-                        Join the next-generation logistics & dispatch platform
+                    <p className="text-xs text-slate-400">
+                        Select your role and create credentials.
                     </p>
                 </div>
 
                 {/* Error Banner */}
                 {error && (
-                    <div className="bg-rose-950/60 border border-rose-800 text-rose-300 text-xs px-3.5 py-2.5 rounded-lg">
-                        ⚠️ {error}
+                    <div className="bg-red-950/60 border border-red-800 text-red-300 text-xs px-3 py-2 rounded font-mono">
+                        {error}
                     </div>
                 )}
 
                 {/* Form */}
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-3.5">
                     
                     {/* Role Selector */}
                     <div>
-                        <label className="block text-xs font-semibold text-gray-300 mb-1.5">
-                            Account Role
+                        <label className="block text-xs font-medium text-slate-300 mb-1">
+                            Operational Role
                         </label>
                         <div className="grid grid-cols-2 gap-2">
                             <button
                                 type="button"
                                 onClick={() => setRole("dispatcher")}
-                                className={`py-2 px-3 text-xs font-bold rounded-lg border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                                className={`py-1.5 px-3 text-xs font-semibold rounded border transition-colors cursor-pointer text-center ${
                                     role === "dispatcher"
-                                        ? "bg-blue-600/30 border-blue-500 text-blue-300 shadow-sm"
-                                        : "bg-gray-950 border-gray-800 text-gray-400 hover:bg-gray-800"
+                                        ? "bg-slate-800 border-blue-500 text-blue-400 font-bold"
+                                        : "bg-slate-950 border-slate-700 text-slate-400 hover:bg-slate-800"
                                 }`}
                             >
-                                <span>👔</span>
-                                <span>Dispatcher</span>
+                                Dispatcher
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setRole("driver")}
-                                className={`py-2 px-3 text-xs font-bold rounded-lg border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                                className={`py-1.5 px-3 text-xs font-semibold rounded border transition-colors cursor-pointer text-center ${
                                     role === "driver"
-                                        ? "bg-emerald-600/30 border-emerald-500 text-emerald-300 shadow-sm"
-                                        : "bg-gray-950 border-gray-800 text-gray-400 hover:bg-gray-800"
+                                        ? "bg-slate-800 border-emerald-500 text-emerald-400 font-bold"
+                                        : "bg-slate-950 border-slate-700 text-slate-400 hover:bg-slate-800"
                                 }`}
                             >
-                                <span>🚚</span>
-                                <span>Driver</span>
+                                Driver
                             </button>
                         </div>
                     </div>
 
                     {/* Name */}
                     <div>
-                        <label className="block text-xs font-medium text-gray-300 mb-1">
-                            Full Name
+                        <label className="block text-xs font-medium text-slate-300 mb-1">
+                            Full Name / Operator ID
                         </label>
                         <input
                             type="text"
@@ -116,28 +119,28 @@ function Register() {
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             required
-                            className="w-full px-3.5 py-2.5 bg-gray-950 border border-gray-800 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
                         />
                     </div>
 
                     {/* Email */}
                     <div>
-                        <label className="block text-xs font-medium text-gray-300 mb-1">
+                        <label className="block text-xs font-medium text-slate-300 mb-1">
                             Email Address
                         </label>
                         <input
                             type="email"
-                            placeholder="e.g. rahul@example.com"
+                            placeholder="e.g. rahul@routeiq.com"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             required
-                            className="w-full px-3.5 py-2.5 bg-gray-950 border border-gray-800 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 font-mono"
                         />
                     </div>
 
                     {/* Password */}
                     <div>
-                        <label className="block text-xs font-medium text-gray-300 mb-1">
+                        <label className="block text-xs font-medium text-slate-300 mb-1">
                             Password (min. 6 characters)
                         </label>
                         <input
@@ -146,7 +149,7 @@ function Register() {
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             required
-                            className="w-full px-3.5 py-2.5 bg-gray-950 border border-gray-800 rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 font-mono"
                         />
                     </div>
 
@@ -154,7 +157,7 @@ function Register() {
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="w-full py-3 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 text-white text-xs font-bold rounded-xl shadow-lg shadow-blue-600/30 transition-all cursor-pointer flex items-center justify-center gap-2 mt-2"
+                        className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 text-white text-xs font-bold rounded transition-colors cursor-pointer flex items-center justify-center gap-2 mt-1"
                     >
                         <span>{isSubmitting ? "Creating Account..." : "Register Account →"}</span>
                     </button>
@@ -162,13 +165,11 @@ function Register() {
                 </form>
 
                 {/* Footer Link */}
-                <div className="text-center pt-2 border-t border-gray-800/80">
-                    <p className="text-xs text-gray-400">
-                        Already have an account?{" "}
-                        <Link to="/login" className="text-blue-400 hover:text-blue-300 font-semibold underline">
-                            Log in
-                        </Link>
-                    </p>
+                <div className="text-center pt-2 border-t border-slate-800 text-xs text-slate-400">
+                    Already registered?{" "}
+                    <Link to="/login" className="text-blue-400 hover:text-blue-300 font-medium">
+                        Sign In
+                    </Link>
                 </div>
 
             </div>

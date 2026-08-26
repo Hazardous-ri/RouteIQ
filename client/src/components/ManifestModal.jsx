@@ -1,4 +1,4 @@
-// ─── ManifestModal Component ──────────────────────────────────────────────
+// ─── ManifestModal Component (Enterprise Delivery Manifest) ────────────────
 //
 // Displays a printable, interactive delivery route manifest table with:
 // 1. Direct CSV download
@@ -57,7 +57,7 @@ function ManifestModal({
         });
 
         navigator.clipboard.writeText(textContent).then(() => {
-            alert("📋 Manifest copied to clipboard!");
+            alert("Delivery manifest copied to clipboard.");
         });
     };
 
@@ -66,88 +66,82 @@ function ManifestModal({
     };
 
     return (
-        <div className="fixed inset-0 z-[2000] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl text-gray-100 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-[2000] bg-black/75 flex items-center justify-center p-4">
+            <div className="bg-slate-900 border border-slate-700 rounded-lg w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl text-slate-100 overflow-hidden">
                 
                 {/* Modal Header */}
-                <div className="px-6 py-4 bg-gray-950 border-b border-gray-800 flex items-center justify-between">
+                <div className="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
                     <div>
-                        <h2 className="text-base font-extrabold text-white flex items-center gap-2">
-                            <span>📄</span> Delivery Route Manifest
+                        <h2 className="text-sm font-mono font-bold text-slate-100 uppercase tracking-wider">
+                            Delivery Route Manifest
                         </h2>
-                        <p className="text-xs text-gray-400 mt-0.5 font-mono">
-                            Generated on {new Date().toLocaleDateString()} • {stops.length} Stops • {totalDistance} km
+                        <p className="text-xs text-slate-400 mt-0.5 font-mono">
+                            {stops.length} Stops • Total Distance: {totalDistance} km
                         </p>
                     </div>
 
                     <button
                         onClick={onClose}
-                        className="w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white flex items-center justify-center text-sm cursor-pointer transition-colors"
+                        className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded text-xs font-mono transition-colors cursor-pointer"
                     >
-                        ✕
+                        ✕ Close
                     </button>
                 </div>
 
-                {/* Summary Badges */}
-                <div className="px-6 py-3 bg-gray-950/40 border-b border-gray-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+                {/* Summary Metadata */}
+                <div className="px-5 py-2.5 bg-slate-950/60 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
                     {depot && (
-                        <div className="text-gray-300">
-                            <span className="text-gray-500 font-mono">Depot: </span>
-                            <span className="font-mono font-bold text-blue-400">{depot[0].toFixed(4)}, {depot[1].toFixed(4)}</span>
+                        <div className="text-slate-300">
+                            <span className="text-slate-500">Hub Depot: </span>
+                            <span className="font-bold text-slate-200">{depot[0].toFixed(4)}, {depot[1].toFixed(4)}</span>
                         </div>
                     )}
                     {benchmarkData?.savingsPercent > 0 && (
-                        <div className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono font-semibold">
-                            🌱 {benchmarkData.savingsPercent}% Distance Saved (~{benchmarkData.co2SavedKg}kg CO₂)
+                        <div className="text-emerald-400 font-semibold">
+                            +{benchmarkData.savingsPercent}% Distance Saved (~{benchmarkData.co2SavedKg || 0}kg CO₂)
                         </div>
                     )}
                 </div>
 
                 {/* Table Content */}
-                <div className="p-6 overflow-y-auto flex-1">
-                    <div className="border border-gray-800 rounded-xl overflow-hidden">
+                <div className="p-5 overflow-y-auto flex-1">
+                    <div className="border border-slate-800 rounded overflow-hidden">
                         <table className="w-full text-left text-xs font-mono">
-                            <thead className="bg-gray-950 text-gray-400 uppercase text-[10px] tracking-wider border-b border-gray-800">
+                            <thead className="bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
                                 <tr>
-                                    <th className="p-3">#</th>
-                                    <th className="p-3">Stop Name</th>
-                                    <th className="p-3">Priority</th>
-                                    <th className="p-3">Coordinates</th>
-                                    <th className="p-3">Status</th>
+                                    <th className="p-2.5">#</th>
+                                    <th className="p-2.5">Stop Name</th>
+                                    <th className="p-2.5">Priority</th>
+                                    <th className="p-2.5">Coordinates</th>
+                                    <th className="p-2.5">Status</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-800/60 text-gray-200">
+                            <tbody className="divide-y divide-slate-800 text-slate-200">
                                 {stops.map((stop, index) => {
                                     const isDone = completedIds.has(stop.id);
                                     return (
-                                        <tr key={stop.id} className="hover:bg-gray-800/40 transition-colors">
-                                            <td className="p-3 font-bold text-blue-400">{index + 1}</td>
-                                            <td className="p-3 font-medium text-white">{stop.name}</td>
-                                            <td className="p-3">
+                                        <tr key={stop.id || index} className="hover:bg-slate-800/50 transition-colors">
+                                            <td className="p-2.5 font-bold text-blue-400">{String(index + 1).padStart(2, "0")}</td>
+                                            <td className="p-2.5 font-medium text-slate-100">{stop.name}</td>
+                                            <td className="p-2.5">
                                                 {stop.priority === "urgent" ? (
-                                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/40">
-                                                        ⚡ URGENT
-                                                    </span>
-                                                ) : stop.priority === "flexible" ? (
-                                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">
-                                                        Flexible
+                                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-950 text-red-300 border border-red-800">
+                                                        URGENT
                                                     </span>
                                                 ) : (
-                                                    <span className="px-2 py-0.5 rounded text-[10px] text-gray-400">
-                                                        Standard
+                                                    <span className="text-[10px] text-slate-400 uppercase">
+                                                        {stop.priority || "Standard"}
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className="p-3 text-gray-400">
+                                            <td className="p-2.5 text-slate-400 font-mono text-[11px]">
                                                 {stop.position ? `${stop.position[0].toFixed(4)}, ${stop.position[1].toFixed(4)}` : "—"}
                                             </td>
-                                            <td className="p-3">
-                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                                    isDone
-                                                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                                                        : "bg-blue-500/10 text-blue-400 border border-blue-500/30"
+                                            <td className="p-2.5">
+                                                <span className={`text-[10px] font-bold font-mono ${
+                                                    isDone ? "text-emerald-400" : "text-slate-400"
                                                 }`}>
-                                                    {isDone ? "✓ Completed" : "Pending"}
+                                                    {isDone ? "✓ DELIVERED" : "○ PENDING"}
                                                 </span>
                                             </td>
                                         </tr>
@@ -159,36 +153,33 @@ function ManifestModal({
                 </div>
 
                 {/* Actions Footer */}
-                <div className="px-6 py-4 bg-gray-950 border-t border-gray-800 flex flex-wrap items-center justify-between gap-3">
+                <div className="px-5 py-3 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex gap-2">
                         <button
                             onClick={exportCsv}
-                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-lg shadow-emerald-600/20 transition-all cursor-pointer flex items-center gap-1.5"
+                            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded transition-colors cursor-pointer"
                         >
-                            <span>📥</span>
-                            <span>Download CSV</span>
+                            Download CSV
                         </button>
                         <button
                             onClick={copyToClipboard}
-                            className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-lg border border-gray-700 transition-all cursor-pointer flex items-center gap-1.5"
+                            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded border border-slate-700 transition-colors cursor-pointer"
                         >
-                            <span>📋</span>
-                            <span>Copy CSV / Text</span>
+                            Copy Text
                         </button>
                         <button
                             onClick={handlePrint}
-                            className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-lg border border-gray-700 transition-all cursor-pointer flex items-center gap-1.5"
+                            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded border border-slate-700 transition-colors cursor-pointer"
                         >
-                            <span>🖨️</span>
-                            <span>Print Manifest</span>
+                            Print
                         </button>
                     </div>
 
                     <button
                         onClick={onClose}
-                        className="px-4 py-2 text-xs font-semibold text-gray-400 hover:text-white cursor-pointer"
+                        className="px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
                     >
-                        Close
+                        Dismiss
                     </button>
                 </div>
 

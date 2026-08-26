@@ -1,5 +1,4 @@
 import { useEffect, useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
 import MapView from "../components/MapView";
 import StopList from "../components/StopList";
 import AddStopForm from "../components/AddStopForm";
@@ -7,7 +6,6 @@ import RouteSummary from "../components/RouteSummary";
 import AlgorithmBenchmark from "../components/AlgorithmBenchmark";
 import AlgorithmVisualizer from "../components/AlgorithmVisualizer";
 import ManifestModal from "../components/ManifestModal";
-import DraggableWidget from "../components/DraggableWidget";
 import { optimizeRouteWithRoadNetwork, optimizeRouteWithBenchmark } from "../utils/optimizeRoute";
 import { socket } from "../services/socket";
 import {
@@ -22,16 +20,14 @@ import {
 import { checkRouteDeviation } from "../utils/deviation";
 import { CITY_PRESETS } from "../data/cityPresets";
 
-// ─── Dispatcher Page (India Logistics Hub with Draggable Overlays) ───────────
-
+// ─── Dispatcher Operations Control Tower (3-Column Architecture) ───────────
 function Dispatcher() {
-    const navigate = useNavigate();
-
     // ── Form inputs ──────────────────────────────────────────────────────
     const [name, setName] = useState("");
     const [latitude, setLatitude] = useState("");
     const [longitude, setLongitude] = useState("");
     const [priority, setPriority] = useState("standard");
+    const [isAddFormOpen, setIsAddFormOpen] = useState(false);
 
     // ── Stops & Depot (Synced with Backend DB) ────────────────────────────
     const [stops, setStops] = useState(CITY_PRESETS[0].stops);
@@ -42,12 +38,7 @@ function Dispatcher() {
     const [isDepotMode, setIsDepotMode] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [selectedPosition, setSelectedPosition] = useState(null);
-    const [mobileTab, setMobileTab] = useState("panel"); // "panel" | "map"
-
-    // ── Floating HUD Overlays Management ──────────────────────────────────
-    const [showSummaryWidget, setShowSummaryWidget] = useState(true);
-    const [showBenchmarkWidget, setShowBenchmarkWidget] = useState(true);
-    const [showAllOverlays, setShowAllOverlays] = useState(true);
+    const [mobileTab, setMobileTab] = useState("map"); // "planning" | "map" | "inspector"
 
     // ── Optimization & Algorithm state ───────────────────────────────────
     const [optimizedStops, setOptimizedStops] = useState([]);
@@ -55,11 +46,9 @@ function Dispatcher() {
     const [isOptimizing, setIsOptimizing] = useState(false);
     const [benchmarkData, setBenchmarkData] = useState(null);
     
-    // ── Visualizer state ──────────────────────────────────────────────────
+    // ── Visualizer & Modal state ──────────────────────────────────────────
     const [isVisualizerOpen, setIsVisualizerOpen] = useState(false);
     const [visualizerRoutePositions, setVisualizerRoutePositions] = useState(null);
-
-    // ── Manifest Modal state ─────────────────────────────────────────────
     const [isManifestModalOpen, setIsManifestModalOpen] = useState(false);
 
     // ── Road polyline state ───────────────────────────────────────────────
@@ -179,7 +168,6 @@ function Dispatcher() {
                 setSelectedCityId("custom");
                 resetRoute();
                 await saveDepot(userPos);
-                alert(`📍 Depot updated in DB to your current location:\n${userPos[0].toFixed(4)}, ${userPos[1].toFixed(4)}`);
             },
             (err) => {
                 alert(`Could not retrieve location: ${err.message}`);
@@ -188,9 +176,9 @@ function Dispatcher() {
         );
     }
 
-    // ── Clear All Data (Blank Canvas) ─────────────────────────────────────
+    // ── Clear All Data ─────────────────────────────────────────────────────
     async function handleClearAll() {
-        if (window.confirm("Clear all stops and depot to start with a blank canvas?")) {
+        if (window.confirm("Clear all stops and reset depot?")) {
             setDepot(null);
             setStops([]);
             setSelectedCityId("custom");
@@ -212,6 +200,7 @@ function Dispatcher() {
             setLatitude(lat.toFixed(6));
             setLongitude(lng.toFixed(6));
             setSelectedPosition([lat, lng]);
+            setIsAddFormOpen(true);
         }
     }
 
@@ -237,6 +226,7 @@ function Dispatcher() {
         }
         setName(""); setLatitude(""); setLongitude(""); setPriority("standard");
         setSelectedPosition(null);
+        setIsAddFormOpen(false);
         resetRoute();
     }
 
@@ -252,12 +242,14 @@ function Dispatcher() {
         setLatitude(stop.position[0]);
         setLongitude(stop.position[1]);
         setPriority(stop.priority || "standard");
+        setIsAddFormOpen(true);
     }
 
     function handleCancelEdit() {
         setEditingId(null);
         setName(""); setLatitude(""); setLongitude(""); setPriority("standard");
         setSelectedPosition(null);
+        setIsAddFormOpen(false);
     }
 
     // ── executeOptimization (Matrix-Driven Road Network NN + 2-Opt) ─────────
@@ -278,8 +270,6 @@ function Dispatcher() {
             
             setHasOptimized(true);
             setIsPublished(false);
-            setShowSummaryWidget(true);
-            setShowBenchmarkWidget(true);
             setDeviationState({ isDeviated: false, distanceMeters: 0 });
             
         } catch(err) {
@@ -292,8 +282,6 @@ function Dispatcher() {
             setOsrmRoute(orderedWaypoints);
             setOsrmDistance(benchmark.twoOptDistance);
             setHasOptimized(true);
-            setShowSummaryWidget(true);
-            setShowBenchmarkWidget(true);
         } finally {
             setIsOptimizing(false);
         }
@@ -301,7 +289,7 @@ function Dispatcher() {
 
     async function handleOptimize() {
         if (!depot) {
-            alert("Please set an Indian depot first.\n\nClick '🏭 Set Depot', or select an Indian City Preset.");
+            alert("Please set a depot hub first.");
             return;
         }
         if (stops.length === 0) {
@@ -320,7 +308,7 @@ function Dispatcher() {
 
         const remainingStops = stops.filter(s => !completedStopIds.has(s.id));
         if (remainingStops.length === 0) {
-            alert("All stops are already completed!");
+            alert("All stops are already completed.");
             return;
         }
 
@@ -340,11 +328,6 @@ function Dispatcher() {
         setDeviationState({ isDeviated: false, distanceMeters: 0 });
     }
 
-    function handleResetRoute() {
-        resetRoute();
-    }
-
-    // ── handleVisualizerStepSelect ─────────────────────────────────────────
     function handleVisualizerStepSelect(step) {
         if (!step || !step.route) return;
         const stepPositions = [depot, ...step.route.map(s => s.position), depot];
@@ -356,7 +339,6 @@ function Dispatcher() {
         setVisualizerRoutePositions(null);
     }
 
-    // ── handlePublish (Persist to PostgreSQL DB & Broadcast via WS) ────────
     async function handlePublish() {
         if (!hasOptimized) {
             alert("Please optimize the route first before publishing.");
@@ -381,366 +363,356 @@ function Dispatcher() {
     const totalCount = optimizedStops.length || stops.length;
 
     return (
-        <div className="flex flex-col md:flex-row h-[calc(100vh-57px)] overflow-hidden bg-gray-950 text-gray-100">
+        <div className="flex flex-col h-[calc(100vh-53px)] overflow-hidden bg-slate-950 text-slate-100 font-sans">
 
-            {/* ── MOBILE VIEW TAB SWITCHER ─────────────────────────── */}
-            <div className="md:hidden flex bg-gray-900 border-b border-gray-800 p-2 gap-2 flex-shrink-0 z-20">
+            {/* ── MOBILE / TABLET TAB CONTROLS (< lg screen) ───────── */}
+            <div className="lg:hidden flex bg-slate-900 border-b border-slate-800 p-1.5 gap-1.5 flex-shrink-0 z-20">
                 <button
-                    onClick={() => setMobileTab("panel")}
-                    className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${
-                        mobileTab === "panel"
-                            ? "bg-blue-600 text-white shadow"
-                            : "bg-gray-800 text-gray-400"
+                    onClick={() => setMobileTab("planning")}
+                    className={`flex-1 py-1.5 rounded text-xs font-semibold transition-colors ${
+                        mobileTab === "planning" ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-400"
                     }`}
                 >
-                    📋 Control Panel ({stops.length} Stops)
+                    Stops & Inputs ({stops.length})
                 </button>
                 <button
                     onClick={() => setMobileTab("map")}
-                    className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${
-                        mobileTab === "map"
-                            ? "bg-blue-600 text-white shadow"
-                            : "bg-gray-800 text-gray-400"
+                    className={`flex-1 py-1.5 rounded text-xs font-semibold transition-colors ${
+                        mobileTab === "map" ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-400"
                     }`}
                 >
-                    🗺️ Live Map
+                    GIS Map
+                </button>
+                <button
+                    onClick={() => setMobileTab("inspector")}
+                    className={`flex-1 py-1.5 rounded text-xs font-semibold transition-colors ${
+                        mobileTab === "inspector" ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-400"
+                    }`}
+                >
+                    Route Metrics {hasOptimized ? `(${osrmDistance.toFixed(1)} km)` : ""}
                 </button>
             </div>
 
-            {/* ── SIDEBAR (Hidden on mobile if map is active) ────── */}
-            <aside className={`w-full md:w-96 flex flex-col bg-gray-900 border-r border-gray-800 overflow-y-auto flex-shrink-0 ${
-                mobileTab === "map" ? "hidden md:flex" : "flex"
-            }`}>
+            {/* ── 3-COLUMN DESKTOP CONTROL TOWER LAYOUT ────────────── */}
+            <div className="flex-1 flex flex-row overflow-hidden min-h-0">
 
-                {/* Header */}
-                <div className="px-4 py-3.5 bg-gray-950 border-b border-gray-800 flex items-center justify-between">
-                    <div>
-                        <h1 className="text-white font-extrabold text-base tracking-tight flex items-center gap-1.5">
-                            <span>📋</span> Dispatcher Hub
-                        </h1>
-                        <p className="text-gray-400 text-xs mt-0.5">
-                            Indian Logistics & Multi-Stop Dispatch
-                        </p>
-                    </div>
+                {/* ══════════════════════════════════════════════════════
+                    LEFT COLUMN: ROUTE PLANNING & STOPS QUEUE
+                    ══════════════════════════════════════════════════════ */}
+                <aside className={`w-full lg:w-[330px] xl:w-[350px] flex flex-col bg-slate-900 border-r border-slate-800 overflow-y-auto flex-shrink-0 ${
+                    mobileTab === "planning" ? "flex" : "hidden lg:flex"
+                }`}>
 
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        DB Synced
-                    </span>
-                </div>
-
-                {/* ── INDIAN METROPOLITAN HUBS ── */}
-                <div className="px-4 py-3 bg-gray-950/60 border-b border-gray-800 space-y-2">
-                    <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400">
-                            🇮🇳 Indian Metropolitan Hubs
+                    {/* Left Header */}
+                    <div className="px-3.5 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-200 uppercase tracking-wider font-mono">
+                            Route Planning
                         </span>
-                        <button
-                            onClick={handleDetectMyLocation}
-                            className="text-[11px] text-emerald-400 hover:text-emerald-300 underline font-medium cursor-pointer"
-                        >
-                            📍 My GPS
-                        </button>
-                    </div>
-
-                    {/* Presets Grid */}
-                    <div className="grid grid-cols-2 gap-1.5">
-                        {CITY_PRESETS.map((city) => (
+                        <div className="flex items-center gap-1.5 text-[11px]">
                             <button
-                                key={city.id}
-                                onClick={() => handleSelectCityPreset(city.id)}
-                                className={`py-1.5 px-2 text-[11px] font-medium rounded-lg border transition-all truncate cursor-pointer text-left ${
-                                    selectedCityId === city.id
-                                        ? "bg-blue-600/30 border-blue-500 text-blue-300 font-bold shadow-sm"
-                                        : "bg-gray-900 border-gray-800 text-gray-400 hover:bg-gray-800"
-                                }`}
+                                onClick={handleDetectMyLocation}
+                                className="text-blue-400 hover:text-blue-300 font-medium cursor-pointer"
+                                title="Set Depot to Current GPS"
                             >
-                                {city.name}
+                                GPS
                             </button>
-                        ))}
-                    </div>
-
-                    <div className="flex justify-between items-center pt-1 text-[11px]">
-                        <span className="text-gray-500">Click map to set custom Indian stops</span>
-                        <button
-                            onClick={handleClearAll}
-                            className="text-rose-400 hover:text-rose-300 hover:underline cursor-pointer"
-                        >
-                            Clear All
-                        </button>
-                    </div>
-                </div>
-
-                {/* Depot section */}
-                <div className="px-4 py-3 bg-gray-950/40 border-b border-gray-800 flex items-center justify-between">
-                    <div className="text-xs">
-                        <span className="text-gray-400">Depot Hub: </span>
-                        {depot ? (
-                            <span className="text-emerald-400 font-mono font-semibold">
-                                {depot[0].toFixed(4)}, {depot[1].toFixed(4)}
-                            </span>
-                        ) : (
-                            <span className="text-amber-400 font-semibold">Not Set</span>
-                        )}
-                    </div>
-                    <button
-                        onClick={() => setIsDepotMode(!isDepotMode)}
-                        className={`px-3 py-1 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
-                            isDepotMode
-                                ? "bg-amber-600 border-amber-500 text-white animate-pulse"
-                                : "bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700"
-                        }`}
-                    >
-                        {isDepotMode ? "Click Map to Set Hub" : "🏭 Set Depot"}
-                    </button>
-                </div>
-
-                {/* Add / Edit stop form */}
-                <AddStopForm
-                    name={name}
-                    setName={setName}
-                    latitude={latitude}
-                    setLatitude={setLatitude}
-                    longitude={longitude}
-                    setLongitude={setLongitude}
-                    priority={priority}
-                    setPriority={setPriority}
-                    editingId={editingId}
-                    onAddStop={handleAddStop}
-                    onCancelEdit={handleCancelEdit}
-                />
-
-                {/* Stops list */}
-                <StopList
-                    stops={stops}
-                    onEditStop={handleEditStop}
-                    onDeleteStop={handleDeleteStop}
-                />
-
-                {/* Dispatch / Optimization actions */}
-                <div className="p-4 bg-gray-950/90 border-t border-gray-800 space-y-2 mt-auto">
-                    
-                    {/* Primary Optimize CTA */}
-                    <button
-                        onClick={handleOptimize}
-                        disabled={isOptimizing || stops.length === 0}
-                        className="w-full py-3 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-800 disabled:text-gray-600 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-600/30 transition-all cursor-pointer flex items-center justify-center gap-2"
-                    >
-                        <span>{isOptimizing ? "⚡ Computing Road Matrix & 2-Opt..." : "⚡ Optimize Route (Road Matrix + 2-Opt)"}</span>
-                    </button>
-
-                    {/* Step Visualizer Button */}
-                    {hasOptimized && benchmarkData?.steps?.length > 1 && (
-                        <button
-                            onClick={() => setIsVisualizerOpen(true)}
-                            className="w-full py-2 bg-indigo-950/60 hover:bg-indigo-900/60 text-indigo-300 border border-indigo-700/60 font-semibold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                        >
-                            <span>🔬</span>
-                            <span>Open Step Visualizer ({benchmarkData.steps.length - 1} Swaps)</span>
-                        </button>
-                    )}
-
-                    {/* Manifest Modal Button */}
-                    {hasOptimized && (
-                        <button
-                            onClick={() => setIsManifestModalOpen(true)}
-                            className="w-full py-2 bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-700/60 font-semibold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                        >
-                            <span>📄</span>
-                            <span>View & Export Delivery Manifest (CSV)</span>
-                        </button>
-                    )}
-
-                    {/* Publish / Reset Actions */}
-                    {hasOptimized && (
-                        <div className="flex gap-2 pt-1">
+                            <span className="text-slate-600">•</span>
                             <button
-                                onClick={handlePublish}
-                                className={`flex-1 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                                    isPublished
-                                        ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/30"
-                                        : "bg-emerald-700 hover:bg-emerald-600 text-white"
-                                }`}
+                                onClick={handleClearAll}
+                                className="text-slate-400 hover:text-red-400 font-medium cursor-pointer"
+                                title="Clear All Stops"
                             >
-                                <span>{isPublished ? "✅ Route Published to DB & Drivers" : "🚀 Publish Route to DB & Fleet"}</span>
-                            </button>
-
-                            <button
-                                onClick={handleResetRoute}
-                                className="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white rounded-xl text-xs font-semibold border border-gray-700 cursor-pointer"
-                                title="Reset optimization"
-                            >
-                                ↺
+                                Clear
                             </button>
                         </div>
-                    )}
-                </div>
-
-            </aside>
-
-            {/* ── MAP VIEW PANEL ───────────────────────────────────── */}
-            <main className={`flex-1 flex flex-col relative ${
-                mobileTab === "panel" ? "hidden md:flex" : "flex"
-            }`}>
-
-                {/* ── TOP FLOATING MAP HUD TOOLBAR ── */}
-                {hasOptimized && (
-                    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[1000] bg-gray-900/90 border border-gray-700/80 rounded-full px-3 py-1.5 shadow-2xl backdrop-blur-md flex items-center gap-2 text-xs">
-                        
-                        {/* Route Summary Toggle Pill */}
-                        <button
-                            onClick={() => setShowSummaryWidget(!showSummaryWidget)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                                showSummaryWidget
-                                    ? "bg-blue-600 text-white shadow-sm"
-                                    : "bg-gray-800 text-gray-400 hover:text-gray-200"
-                            }`}
-                            title="Toggle Route Summary Widget"
-                        >
-                            <span>📋</span>
-                            <span>Summary ({osrmDistance ? `${osrmDistance.toFixed(1)} km` : "Ready"})</span>
-                        </button>
-
-                        {/* Benchmark Toggle Pill */}
-                        {benchmarkData && (
-                            <button
-                                onClick={() => setShowBenchmarkWidget(!showBenchmarkWidget)}
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                                    showBenchmarkWidget
-                                        ? "bg-emerald-600 text-white shadow-sm"
-                                        : "bg-gray-800 text-gray-400 hover:text-gray-200"
-                                }`}
-                                title="Toggle Benchmark Audit Widget"
-                            >
-                                <span>📊</span>
-                                <span>Benchmark ({benchmarkData.savingsPercent}% saved)</span>
-                            </button>
-                        )}
-
-                        {/* Step Visualizer Toggle Pill */}
-                        {benchmarkData?.steps?.length > 1 && (
-                            <button
-                                onClick={() => setIsVisualizerOpen(!isVisualizerOpen)}
-                                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                                    isVisualizerOpen
-                                        ? "bg-indigo-600 text-white shadow-sm"
-                                        : "bg-gray-800 text-gray-400 hover:text-gray-200"
-                                }`}
-                                title="Toggle Step Visualizer"
-                            >
-                                <span>🔬</span>
-                                <span>Visualizer</span>
-                            </button>
-                        )}
-
-                        <div className="h-4 w-px bg-gray-700 mx-0.5"></div>
-
-                        {/* Master Show/Hide Toggle */}
-                        <button
-                            onClick={() => setShowAllOverlays(!showAllOverlays)}
-                            className="text-gray-400 hover:text-white text-[11px] font-semibold flex items-center gap-1 px-2 py-1 rounded-full hover:bg-gray-800 transition-colors cursor-pointer"
-                            title={showAllOverlays ? "Hide All Floating Cards" : "Show All Floating Cards"}
-                        >
-                            <span>{showAllOverlays ? "👁️ Hide HUD" : "👁️ Show HUD"}</span>
-                        </button>
                     </div>
-                )}
 
-                {/* Live Deviation Alert Banner */}
-                {deviationState.isDeviated && (
-                    <div className="absolute top-16 left-4 right-4 z-[1000] bg-rose-950/95 border border-rose-600 rounded-xl p-3.5 shadow-2xl backdrop-blur-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-white animate-bounce">
-                        <div className="flex items-center gap-2.5">
-                            <span className="text-xl">⚠️</span>
-                            <div>
-                                <strong className="font-bold text-rose-300">Route Deviation Detected: </strong>
-                                <span>Vehicle is ~{Math.round(deviationState.distanceMeters)}m off scheduled road polyline.</span>
+                    <div className="p-3 space-y-3 flex-1">
+
+                        {/* Zone Presets & Depot Hub */}
+                        <div className="bg-slate-950 p-2.5 rounded border border-slate-800 space-y-2">
+                            <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block">
+                                Zone Presets
+                            </span>
+                            <div className="grid grid-cols-4 gap-1">
+                                {CITY_PRESETS.map((city) => {
+                                    const cleanName = city.name.replace(/^[^\w\s]+/u, '').trim().split(" ")[0];
+                                    return (
+                                        <button
+                                            key={city.id}
+                                            onClick={() => handleSelectCityPreset(city.id)}
+                                            className={`py-1 px-1 text-[11px] font-mono rounded border transition-colors truncate cursor-pointer text-center ${
+                                                selectedCityId === city.id
+                                                    ? "bg-slate-800 border-blue-500 text-blue-400 font-semibold"
+                                                    : "bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                                            }`}
+                                        >
+                                            {cleanName}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="flex items-center justify-between pt-1 border-t border-slate-900 text-[11px] font-mono">
+                                <span className="text-slate-400">
+                                    Hub: {depot ? `${depot[0].toFixed(4)}, ${depot[1].toFixed(4)}` : "Unset"}
+                                </span>
+                                <button
+                                    onClick={() => setIsDepotMode(!isDepotMode)}
+                                    className={`px-2 py-0.5 rounded border transition-colors cursor-pointer text-[10px] ${
+                                        isDepotMode
+                                            ? "bg-amber-950 border-amber-500 text-amber-300 animate-pulse"
+                                            : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"
+                                    }`}
+                                >
+                                    {isDepotMode ? "Click Map..." : "Set Pin"}
+                                </button>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                        {/* Primary Optimize CTA Toolbar */}
+                        <div className="space-y-1.5">
+                            <button
+                                onClick={handleOptimize}
+                                disabled={isOptimizing || stops.length === 0}
+                                className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 disabled:text-slate-600 disabled:cursor-not-allowed text-white font-bold text-xs rounded transition-colors cursor-pointer flex items-center justify-center gap-2"
+                            >
+                                <span>{isOptimizing ? "Computing Heuristic Route..." : "Optimize Route (Road Matrix + 2-Opt)"}</span>
+                            </button>
+
+                            {hasOptimized && (
+                                <button
+                                    onClick={handlePublish}
+                                    className={`w-full py-2 rounded font-bold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                                        isPublished ? "bg-emerald-800 text-emerald-100" : "bg-emerald-600 hover:bg-emerald-500 text-white"
+                                    }`}
+                                >
+                                    <span>{isPublished ? "✓ Route Published to DB" : "Publish Route to DB & Fleet"}</span>
+                                </button>
+                            )}
+
+                            <div className="flex gap-1.5 pt-0.5">
+                                <button
+                                    onClick={() => setIsAddFormOpen(!isAddFormOpen)}
+                                    className="flex-1 py-1 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 rounded border border-slate-700 transition-colors cursor-pointer text-center"
+                                >
+                                    {isAddFormOpen ? "Close Form" : "+ Add Stop"}
+                                </button>
+
+                                <button
+                                    onClick={() => setIsManifestModalOpen(true)}
+                                    disabled={stops.length === 0}
+                                    className="flex-1 py-1 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 rounded border border-slate-700 transition-colors cursor-pointer text-center"
+                                >
+                                    Manifest (CSV)
+                                </button>
+
+                                <button
+                                    onClick={resetRoute}
+                                    disabled={!hasOptimized}
+                                    className="px-2.5 py-1 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 rounded border border-slate-700 transition-colors cursor-pointer text-center"
+                                    title="Reset Optimization"
+                                >
+                                    Reset
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Collapsible Stop Creator Form */}
+                        {isAddFormOpen && (
+                            <AddStopForm
+                                name={name}
+                                setName={setName}
+                                latitude={latitude}
+                                setLatitude={setLatitude}
+                                longitude={longitude}
+                                setLongitude={setLongitude}
+                                priority={priority}
+                                setPriority={setPriority}
+                                editingId={editingId}
+                                onAddStop={handleAddStop}
+                                onCancelEdit={handleCancelEdit}
+                            />
+                        )}
+
+                        {/* Stop Queue List */}
+                        <StopList
+                            stops={stops}
+                            onEdit={handleEditStop}
+                            onDelete={handleDeleteStop}
+                            onEditStop={handleEditStop}
+                            onDeleteStop={handleDeleteStop}
+                        />
+
+                    </div>
+
+                </aside>
+
+                {/* ══════════════════════════════════════════════════════
+                    CENTER COLUMN: PRIMARY GIS MAP VIEW (~55-60% WIDTH)
+                    ══════════════════════════════════════════════════════ */}
+                <main className={`flex-1 flex flex-col relative min-w-0 ${
+                    mobileTab === "map" ? "flex" : "hidden lg:flex"
+                }`}>
+
+                    {/* Live Deviation Alert Banner */}
+                    {deviationState.isDeviated && (
+                        <div className="absolute top-3 left-3 right-3 z-[1000] bg-slate-900 border border-red-500 rounded p-2 shadow-xl flex items-center justify-between gap-2 text-xs text-slate-100 font-mono">
+                            <div className="flex items-center gap-1.5 truncate">
+                                <span className="text-red-400 font-bold">⚠️ VEHICLE DETOUR:</span>
+                                <span className="text-slate-300 truncate">Driver is ~{Math.round(deviationState.distanceMeters)}m off scheduled road path.</span>
+                            </div>
+
                             <button
                                 onClick={handleReoptimizeFromDriver}
-                                className="flex-1 sm:flex-none px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg transition-colors cursor-pointer shadow"
+                                className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white font-sans font-semibold rounded text-xs transition-colors cursor-pointer flex-shrink-0"
                             >
-                                🔄 Dynamic Re-Route
+                                Re-Route from Vehicle
                             </button>
                         </div>
+                    )}
+
+                    {/* Leaflet Map Canvas */}
+                    <MapView
+                        stops={hasOptimized ? optimizedStops : stops}
+                        depot={depot}
+                        isDepotMode={isDepotMode}
+                        selectedPosition={selectedPosition}
+                        onMapClick={handleMapClick}
+                        roadRoutePositions={activeRoutePositions}
+                        routePositions={activeRoutePositions}
+                        driverPosition={driverTelemetry?.position || null}
+                        driverHeading={driverTelemetry?.heading || 0}
+                        completedStopIds={completedStopIds}
+                    />
+
+                </main>
+
+                {/* ══════════════════════════════════════════════════════
+                    RIGHT COLUMN: ROUTE SUMMARY, BENCHMARK & EXECUTION
+                    ══════════════════════════════════════════════════════ */}
+                <aside className={`w-full lg:w-[330px] xl:w-[350px] flex flex-col bg-slate-900 border-l border-slate-800 overflow-y-auto flex-shrink-0 ${
+                    mobileTab === "inspector" ? "flex" : "hidden lg:flex"
+                }`}>
+
+                    {/* Right Header */}
+                    <div className="px-3.5 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-200 uppercase tracking-wider font-mono">
+                            Route Analytics & Execution
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-400">
+                            {hasOptimized ? "2-Opt Heuristic" : "Standby"}
+                        </span>
                     </div>
-                )}
 
-                {/* ── DRAGGABLE ROUTE SUMMARY WIDGET ── */}
-                {hasOptimized && showAllOverlays && (
-                    <DraggableWidget
-                        id="route-summary"
-                        title="Route Summary"
-                        icon="📋"
-                        badge={osrmDistance ? `${osrmDistance.toFixed(1)} km` : "Ready"}
-                        defaultPosition={{ x: window.innerWidth > 900 ? 410 : 20, y: 70 }}
-                        isOpen={showSummaryWidget}
-                        onClose={() => setShowSummaryWidget(false)}
-                    >
-                        <RouteSummary
-                            stops={hasOptimized ? optimizedStops : stops}
-                            depot={depot}
-                            hasOptimized={hasOptimized}
-                            osrmDistance={osrmDistance}
-                        />
-                    </DraggableWidget>
-                )}
+                    <div className="p-3 space-y-3 flex-1">
 
-                {/* ── DRAGGABLE ALGORITHM BENCHMARK WIDGET ── */}
-                {hasOptimized && benchmarkData && showAllOverlays && (
-                    <DraggableWidget
-                        id="algorithm-benchmark"
-                        title="Algorithm Benchmark"
-                        icon="⚡"
-                        badge={`${benchmarkData.savingsPercent}% saved`}
-                        defaultPosition={{ x: Math.max(20, window.innerWidth - 370), y: 70 }}
-                        isOpen={showBenchmarkWidget}
-                        onClose={() => setShowBenchmarkWidget(false)}
-                    >
-                        <AlgorithmBenchmark benchmarkData={benchmarkData} />
-                    </DraggableWidget>
-                )}
+                        {/* Dispatch & Telemetry Status */}
+                        <div className="bg-slate-950 p-2.5 rounded border border-slate-800 space-y-2">
+                            <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                                    Fleet Telemetry
+                                </span>
+                                <span className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold ${
+                                    isPublished ? "bg-emerald-950 text-emerald-400 border border-emerald-800" : "bg-slate-800 text-slate-400"
+                                }`}>
+                                    {isPublished ? "ACTIVE ROUTE" : "UNASSIGNED"}
+                                </span>
+                            </div>
 
-                {/* Bottom Overlay: Driver Live Status Pill */}
-                {isPublished && (
-                    <div className="absolute bottom-4 left-4 z-[999] bg-gray-900/90 border border-gray-700/80 rounded-xl px-4 py-2.5 shadow-2xl backdrop-blur-md flex items-center gap-3 text-xs">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <div>
-                            <p className="font-bold text-white">
-                                {driverTelemetry?.isLive ? "🟢 Driver Streaming Live GPS" : driverTelemetry?.isSimulating ? "⚡ Drive Simulation Running" : "🟡 Route Dispatched & Awaiting Driver"}
+                            <p className="text-xs text-slate-300">
+                                {driverTelemetry?.isLive
+                                    ? "🟢 Driver transmitting live GPS coordinates."
+                                    : driverTelemetry?.isSimulating
+                                    ? "⚡ Drive simulation currently running."
+                                    : isPublished
+                                    ? "🟡 Route published. Awaiting driver check-in."
+                                    : "Route ready for optimization & assignment."}
                             </p>
-                            <p className="text-[11px] text-gray-400">
-                                Completed: <strong className="text-emerald-400">{completedCount}</strong> / {totalCount} Stops ({totalCount > 0 ? Math.round((completedCount/totalCount)*100) : 0}%)
-                            </p>
+
+                            <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 pt-1 border-t border-slate-900">
+                                <span>Progress: {completedCount} / {totalCount} stops</span>
+                                <span>{totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0}%</span>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-1.5 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => { window.location.href = "/driver"; }}
+                                    className="py-1.5 px-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded text-center transition-colors cursor-pointer"
+                                >
+                                    Open Driver View →
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => { window.open("/driver", "_blank"); }}
+                                    className="py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono rounded border border-slate-700 text-center transition-colors cursor-pointer"
+                                >
+                                    ↗ New Tab
+                                </button>
+                            </div>
                         </div>
 
-                        <button
-                            onClick={() => navigate("/driver")}
-                            className="ml-2 px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] rounded-lg transition-colors cursor-pointer"
-                        >
-                            Open Driver View →
-                        </button>
+                        {/* Route Summary KPI Card */}
+                        {hasOptimized ? (
+                            <RouteSummary
+                                stops={hasOptimized ? optimizedStops : stops}
+                                depot={depot}
+                                hasOptimized={hasOptimized}
+                                osrmDistance={osrmDistance}
+                                benchmarkData={benchmarkData}
+                            />
+                        ) : (
+                            <div className="bg-slate-950 p-3 rounded border border-slate-800 text-center text-xs text-slate-400 font-mono space-y-1">
+                                <span className="text-slate-500 block text-[10px]">ROUTE SUMMARY</span>
+                                <p>Click "Optimize Route" to compute the minimum-distance delivery sequence.</p>
+                            </div>
+                        )}
+
+                        {/* Algorithm Comparison & Analytics */}
+                        {hasOptimized && benchmarkData && (
+                            <AlgorithmBenchmark
+                                benchmarkData={benchmarkData}
+                                onOpenVisualizer={() => setIsVisualizerOpen(true)}
+                            />
+                        )}
+
+                        {/* Sequenced Itinerary List */}
+                        {hasOptimized && optimizedStops.length > 0 && (
+                            <div className="bg-slate-950 p-2.5 rounded border border-slate-800 space-y-2">
+                                <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                                    <span>Sequenced Tour ({optimizedStops.length} Stops)</span>
+                                </div>
+
+                                <div className="space-y-1 max-h-52 overflow-y-auto pr-1 text-xs font-mono">
+                                    {optimizedStops.map((stop, idx) => {
+                                        const isDone = completedStopIds.has(stop.id);
+                                        return (
+                                            <div
+                                                key={stop.id || idx}
+                                                className="flex items-center justify-between py-1 px-2 rounded bg-slate-900/60 border border-slate-800/60 text-slate-300"
+                                            >
+                                                <div className="flex items-center gap-1.5 truncate">
+                                                    <span className="text-blue-400 font-bold">{String(idx + 1).padStart(2, "0")}</span>
+                                                    <span className={`truncate ${isDone ? "line-through text-slate-500" : "text-slate-200 font-medium"}`}>{stop.name}</span>
+                                                </div>
+                                                <span className={`text-[10px] font-bold ${isDone ? "text-emerald-400" : "text-slate-500"}`}>
+                                                    {isDone ? "DONE" : "PENDING"}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
                     </div>
-                )}
 
-                {/* Leaflet Map Component */}
-                <MapView
-                    stops={hasOptimized ? optimizedStops : stops}
-                    depot={depot}
-                    isDepotMode={isDepotMode}
-                    selectedPosition={selectedPosition}
-                    onMapClick={handleMapClick}
-                    routePositions={activeRoutePositions}
-                    driverPosition={driverTelemetry?.currentPosition || null}
-                    driverHeading={driverTelemetry?.heading || 0}
-                    completedStopIds={completedStopIds}
-                />
+                </aside>
 
-            </main>
+            </div>
 
-            {/* ── DRAGGABLE ALGORITHM STEP VISUALIZER MODAL ───────────────── */}
+            {/* ── 2-OPT STEP VISUALIZER MODAL ─────────────────────────────── */}
             <AlgorithmVisualizer
                 isOpen={isVisualizerOpen}
                 onClose={handleCloseVisualizer}
@@ -755,8 +727,9 @@ function Dispatcher() {
                 onClose={() => setIsManifestModalOpen(false)}
                 stops={hasOptimized ? optimizedStops : stops}
                 depot={depot}
-                distanceKm={osrmDistance || benchmarkData?.twoOptDistance || 0}
-                benchmark={benchmarkData}
+                totalDistance={osrmDistance || benchmarkData?.twoOptDistance || 0}
+                benchmarkData={benchmarkData}
+                completedIds={completedStopIds}
             />
 
         </div>

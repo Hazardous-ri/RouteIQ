@@ -10,106 +10,97 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 
-// ─── Custom Depot Icon ──────────────────────────────────────────────────────
+// ─── Custom Depot Icon (Clean Industrial Pin) ──────────────────────────────
 const depotIcon = L.divIcon({
     html: `
         <div style="
-            background-color: #ef4444;
-            width: 38px;
-            height: 38px;
-            border-radius: 8px;
-            border: 3px solid #991b1b;
+            background-color: #dc2626;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: 2px solid #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            font-size: 16px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+            color: #ffffff;
         ">🏭</div>
     `,
     className: "",
-    iconSize: [38, 38],
-    iconAnchor: [19, 38],
+    iconSize: [32, 32],
+    iconAnchor: [16, 32],
 });
 
-// ─── Priority-Aware Stop Icon ──────────────────────────────────────────────
+// ─── Priority-Aware Stop Icon (Clean Numbered Operational Badge) ───────────
 const createStopIcon = (index, priority = "standard") => {
     const isUrgent = priority === "urgent";
-    const bg = isUrgent ? "#dc2626" : "#2563eb";
-    const border = isUrgent ? "#991b1b" : "#1d4ed8";
+    const bg = isUrgent ? "#991b1b" : "#1e293b";
+    const border = isUrgent ? "#ef4444" : "#3b82f6";
+    const textColor = isUrgent ? "#fecaca" : "#ffffff";
 
     return L.divIcon({
         html: `
             <div style="
                 background-color: ${bg};
-                color: white;
-                width: 28px;
-                height: 28px;
+                color: ${textColor};
+                width: 26px;
+                height: 26px;
                 border-radius: 50%;
                 border: 2px solid ${border};
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 12px;
-                font-weight: bold;
-                box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+                font-size: 11px;
+                font-family: monospace;
+                font-weight: 700;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.4);
                 position: relative;
             ">
                 ${index + 1}
-                ${isUrgent ? '<span style="position:absolute;top:-4px;right:-4px;font-size:10px;">⚡</span>' : ''}
+                ${isUrgent ? '<span style="position:absolute;top:-4px;right:-4px;width:7px;height:7px;border-radius:50%;background:#ef4444;border:1px solid #ffffff;"></span>' : ''}
             </div>
         `,
         className: "",
-        iconSize: [28, 28],
-        iconAnchor: [14, 14]
+        iconSize: [26, 26],
+        iconAnchor: [13, 13]
     });
 };
 
-// ─── Live Driver Vehicle Icon ──────────────────────────────────────────────
+// ─── Live Driver Vehicle Icon (Clean Fleet Directional Indicator) ───────────
 const createDriverIcon = (heading = 0, isDeviated = false) => L.divIcon({
     html: `
         <div style="
             position: relative;
-            width: 44px;
-            height: 44px;
+            width: 38px;
+            height: 38px;
             display: flex;
             align-items: center;
             justify-content: center;
         ">
             <div style="
-                position: absolute;
-                width: 44px;
-                height: 44px;
-                border-radius: 50%;
-                background-color: ${isDeviated ? "rgba(239, 68, 68, 0.35)" : "rgba(59, 130, 246, 0.35)"};
-                animation: ${isDeviated ? "ping 1s cubic-bezier(0, 0, 0.2, 1) infinite" : "none"};
-            "></div>
-            <div style="
                 background-color: ${isDeviated ? "#dc2626" : "#2563eb"};
                 color: white;
-                width: 36px;
-                height: 36px;
-                border-radius: 50%;
-                border: 2.5px solid white;
+                width: 32px;
+                height: 32px;
+                border-radius: 6px;
+                border: 2px solid #ffffff;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-size: 18px;
-                box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+                font-size: 15px;
+                box-shadow: 0 4px 10px rgba(0,0,0,0.45);
                 transform: rotate(${heading}deg);
                 transition: transform 0.3s ease;
             ">🚚</div>
         </div>
     `,
     className: "",
-    iconSize: [44, 44],
-    iconAnchor: [22, 22]
+    iconSize: [38, 38],
+    iconAnchor: [19, 19]
 });
 
 // ─── AutoBoundsFitter ───────────────────────────────────────────────────────
-//
-// Automatically fits the map camera viewport to contain all stops and the depot
-// without hardcoding any city or coordinates!
-// ───────────────────────────────────────────────────────────────────────────
 function AutoBoundsFitter({ stops, depot }) {
     const map = useMap();
     const prevCountRef = useRef(0);
@@ -123,15 +114,14 @@ function AutoBoundsFitter({ stops, depot }) {
             });
         }
 
-        // Only auto-fit when points are added, loaded, or city preset changed
         if (points.length > 0 && points.length !== prevCountRef.current) {
             prevCountRef.current = points.length;
             const bounds = L.latLngBounds(points);
             map.fitBounds(bounds, {
-                padding: [50, 50],
+                padding: [40, 40],
                 maxZoom: 15,
                 animate: true,
-                duration: 1.2
+                duration: 0.8
             });
         }
     }, [stops, depot, map]);
@@ -146,7 +136,7 @@ function MapCenterer({ position }) {
     useEffect(() => {
         if (position && Array.isArray(position) && position.length === 2) {
             map.flyTo(position, 14, {
-                duration: 1.5
+                duration: 1.2
             });
         }
     }, [position, map]);
@@ -167,15 +157,25 @@ function MapClickHandler({ onMapClick }) {
 function MapView({
     stops = [],
     depot = null,
+    // eslint-disable-next-line no-unused-vars
+    isDepotMode = false,
     onMapClick = () => {},
     selectedPosition = null,
     routePositions = [],
+    roadRoutePositions = null,
     driverPosition = null,
     driverHeading = 0,
     isDeviated = false,
+    // eslint-disable-next-line no-unused-vars
+    completedStopIds = new Set()
 }) {
     // Dynamic initial center computed from depot, first stop, or New Delhi India default
     const initialCenter = depot || (stops.length > 0 ? stops[0].position : [28.6139, 77.2090]);
+
+    // Choose roadRoutePositions if provided, otherwise fallback to routePositions
+    const activePolyline = (roadRoutePositions && roadRoutePositions.length > 1)
+        ? roadRoutePositions
+        : routePositions;
 
     return (
         <MapContainer
@@ -200,11 +200,13 @@ function MapView({
             {depot && (
                 <Marker position={depot} icon={depotIcon}>
                     <Popup>
-                        <div className="text-xs">
-                            <strong className="text-sm text-red-600 block mb-1">🏭 Depot Hub</strong>
-                            <span className="font-mono text-gray-600">
+                        <div className="text-xs space-y-1">
+                            <div className="flex items-center gap-1 font-bold text-slate-100 uppercase tracking-wide">
+                                <span>Depot Hub</span>
+                            </div>
+                            <p className="font-mono text-slate-400 text-[11px]">
                                 {depot[0].toFixed(5)}, {depot[1].toFixed(5)}
-                            </span>
+                            </p>
                         </div>
                     </Popup>
                 </Marker>
@@ -213,21 +215,21 @@ function MapView({
             {/* ── Delivery stop markers ── */}
             {stops.map((stop, idx) => (
                 <Marker
-                    key={stop.id}
+                    key={stop.id || idx}
                     position={stop.position}
                     icon={createStopIcon(idx, stop.priority)}
                 >
                     <Popup>
-                        <div className="text-xs p-1">
-                            <div className="flex items-center gap-1.5 mb-1">
-                                <span className="font-bold text-gray-900">{stop.name}</span>
+                        <div className="text-xs space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold text-slate-100">#{idx + 1} {stop.name}</span>
                                 {stop.priority === "urgent" && (
-                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-100 text-red-700">
-                                        ⚡ URGENT
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-red-950 text-red-300 border border-red-800">
+                                        URGENT
                                     </span>
                                 )}
                             </div>
-                            <p className="font-mono text-gray-500 text-[11px]">
+                            <p className="font-mono text-slate-400 text-[11px]">
                                 {stop.position[0].toFixed(5)}, {stop.position[1].toFixed(5)}
                             </p>
                         </div>
@@ -239,19 +241,19 @@ function MapView({
             {selectedPosition && (
                 <Marker position={selectedPosition}>
                     <Popup>
-                        <div className="text-xs font-semibold">📍 Selected Location</div>
+                        <div className="text-xs font-semibold text-slate-200">Selected Coordinate</div>
                     </Popup>
                 </Marker>
             )}
 
-            {/* ── Driving Route Polyline ── */}
-            {routePositions.length > 1 && (
+            {/* ── Road-Network Driving Route Polyline (Following Actual Roads) ── */}
+            {activePolyline && activePolyline.length > 1 && (
                 <Polyline
-                    positions={routePositions}
+                    positions={activePolyline}
                     pathOptions={{ 
                         color: "#2563eb",
-                        weight: 5, 
-                        opacity: 0.85,
+                        weight: 4.5, 
+                        opacity: 0.9,
                         lineCap: "round",
                         lineJoin: "round"
                     }}
@@ -266,12 +268,12 @@ function MapView({
                     zIndexOffset={1000}
                 >
                     <Popup>
-                        <div className="p-1 text-xs">
-                            <strong className="text-sm block">🚚 Active Delivery Vehicle</strong>
-                            <p className={`text-[11px] font-bold mt-1 ${isDeviated ? "text-red-600" : "text-emerald-600"}`}>
-                                {isDeviated ? "⚠️ Off-Route / Detour Detected" : "🟢 On Scheduled Route"}
+                        <div className="text-xs space-y-1">
+                            <strong className="block text-slate-100 font-bold">Active Fleet Vehicle</strong>
+                            <p className={`text-[11px] font-mono font-semibold ${isDeviated ? "text-red-400" : "text-emerald-400"}`}>
+                                {isDeviated ? "OFF-ROUTE (>500m DETOUR)" : "ON SCHEDULED ROUTE"}
                             </p>
-                            <p className="text-[10px] font-mono text-gray-400 mt-0.5">
+                            <p className="text-[10px] font-mono text-slate-400">
                                 {driverPosition[0].toFixed(5)}, {driverPosition[1].toFixed(5)}
                             </p>
                         </div>

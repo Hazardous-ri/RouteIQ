@@ -16,7 +16,7 @@ const OSRM_BASE_URL = "https://router.project-osrm.org";
 // In-memory LRU-style caches
 const matrixCache = new Map();
 const routeCache = new Map();
-const MAX_CACHE_SIZE = 100;
+const MAX_CACHE_SIZE = 150;
 
 function setCache(cache, key, value) {
     if (cache.size >= MAX_CACHE_SIZE) {
@@ -28,7 +28,7 @@ function setCache(cache, key, value) {
 
 function getCoordsKey(waypoints) {
     return waypoints
-        .map((p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`)
+        .map((p) => `${Number(p[0]).toFixed(5)},${Number(p[1]).toFixed(5)}`)
         .join(";");
 }
 
@@ -48,13 +48,13 @@ export async function fetchDistanceMatrix(waypoints) {
     }
 
     try {
-        // OSRM expects: lng,lat;lng,lat...
+        // OSRM Table API expects: lon,lat;lon,lat;...
         const coordsString = waypoints
             .map((p) => `${p[1]},${p[0]}`)
             .join(";");
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 4000); // 4s timeout
+        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
 
         const url = `${OSRM_BASE_URL}/table/v1/driving/${coordsString}?annotations=distance,duration`;
         const res = await fetch(url, { signal: controller.signal });
@@ -119,9 +119,19 @@ export async function fetchDistanceMatrix(waypoints) {
 }
 
 // ─── 2. Driving Route Geometry API ─────────────────────────────────────────
+//
+// FLOW:
+//   depot → stop1 → stop2 → ... → stopN → depot
+//           ↓
+//   OSRM Route API (geometries=geojson)
+//           ↓
+//   [lon, lat] → converted to Leaflet [lat, lon]
+//           ↓
+//   High-resolution road polyline
+// ───────────────────────────────────────────────────────────────────────────
 export async function getDrivingRoute(waypoints) {
     if (!waypoints || waypoints.length < 2) {
-        return { routePositions: [], distance: 0, duration: 0 };
+        return { routePositions: [], distance: 0, duration: 0, source: "empty" };
     }
 
     const cacheKey = getCoordsKey(waypoints);
@@ -130,14 +140,15 @@ export async function getDrivingRoute(waypoints) {
     }
 
     try {
+        // Format coordinates: lon,lat;lon,lat;...
         const coordsString = waypoints
             .map((point) => `${point[1]},${point[0]}`)
             .join(";");
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 4000);
+        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
 
-        const url = `${OSRM_BASE_URL}/route/v1/driving/${coordsString}?overview=full&geometries=geojson`;
+        const url = `${OSRM_BASE_URL}/route/v1/driving/${coordsString}?overview=full&geometries=geojson&continue_straight=default`;
         const response = await fetch(url, { signal: controller.signal });
         clearTimeout(timeoutId);
 
@@ -145,11 +156,14 @@ export async function getDrivingRoute(waypoints) {
         const data = await response.json();
 
         if (data.code !== "Ok" || !data.routes || data.routes.length === 0) {
+            console.warn(`OSRM returned code: ${data.code}, falling back to straight lines`);
             return fallbackStraightLineRoute(waypoints);
         }
 
         const route = data.routes[0];
         const geoJsonCoords = route.geometry.coordinates;
+        
+        // Convert GeoJSON [longitude, latitude] to Leaflet [latitude, longitude]
         const leafletCoords = geoJsonCoords.map((coord) => [coord[1], coord[0]]);
         const distanceKm = Math.round((route.distance / 1000) * 100) / 100;
         const durationMin = Math.round((route.duration / 60) * 10) / 10;
@@ -164,7 +178,7 @@ export async function getDrivingRoute(waypoints) {
         setCache(routeCache, cacheKey, result);
         return result;
     } catch (error) {
-        console.warn("⚠️ OSRM Route API failed, rendering straight-line polyline:", error.message);
+        console.warn("⚠️ OSRM Route API failed, rendering straight-line polyline fallback:", error.message);
         return fallbackStraightLineRoute(waypoints);
     }
 }

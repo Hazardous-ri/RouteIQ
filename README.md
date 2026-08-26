@@ -118,4 +118,8 @@ docker-compose up --build
 
 ---
 
-*Built & Engineered by **Rahul Yadav**.*
+## 📄 License & Copyright
+
+This project is licensed under the terms of the [MIT License](LICENSE).
+
+Copyright © 2026 Rahul Yadav. All rights reserved.

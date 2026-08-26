@@ -1,81 +1,107 @@
-// ─── StopList ───────────────────────────────────────────────────────────────
+// ─── StopList Component (Enterprise Operational Queue) ─────────────────────
 //
 // PROPS:
-//   stops    → array of stop objects
-//   onEdit   → function(stop) — called when dispatcher clicks Edit
-//   onDelete → function(id) — called when dispatcher clicks Delete
+//   stops        → array of stop objects
+//   onEdit       → function(stop)
+//   onDelete     → function(id)
+//   onEditStop   → alias for onEdit
+//   onDeleteStop → alias for onDelete
 // ───────────────────────────────────────────────────────────────────────────
 
-function StopList({ stops, onDelete, onEdit }) {
+function StopList({ stops = [], onDelete, onEdit, onDeleteStop, onEditStop }) {
+    const handleEdit = onEdit || onEditStop || (() => {});
+    const handleDelete = onDelete || onDeleteStop || (() => {});
 
-    // ── Empty state ─────────────────────────────────────────────────────────
-    // Always handle the case where the list is empty.
-    // Rendering nothing silently is confusing — show a helpful message instead.
-    if (stops.length === 0) {
+    if (!stops || stops.length === 0) {
         return (
-            <div className="text-center py-6">
-                <p className="text-sm text-gray-400">No stops added yet.</p>
-                <p className="text-xs text-gray-300 mt-1">
-                    Click the map or enter coordinates to add a stop.
+            <div className="p-4 bg-slate-900 border border-slate-800 rounded text-center my-2">
+                <p className="text-xs font-medium text-slate-300">No delivery stops in queue</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                    Select a city hub above or add stops manually via search/map.
                 </p>
             </div>
         );
     }
 
     return (
-        <div className="space-y-2">
-
+        <div className="space-y-1.5">
             {/* Header row */}
-            <div className="flex items-center justify-between">
-                <p className="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-                    Delivery Stops
-                </p>
-                <span className="text-xs bg-gray-100 text-gray-600 font-medium px-2 py-0.5 rounded-full">
-                    {stops.length} stop{stops.length !== 1 ? "s" : ""}
+            <div className="flex items-center justify-between px-1 text-[11px] font-mono text-slate-400 uppercase tracking-wider">
+                <span>Delivery Queue</span>
+                <span className="font-semibold text-slate-300 bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700">
+                    {stops.length} {stops.length === 1 ? "Stop" : "Stops"}
                 </span>
             </div>
 
-            {/* Stop cards */}
-            {stops.map((stop, index) => (
-                <div
-                    key={stop.id}
-                    className="flex items-center gap-3 bg-white rounded-lg border border-gray-200 p-3 hover:border-blue-200 hover:bg-blue-50 transition-colors"
-                >
-                    {/* Stop number badge */}
-                    <span className="flex-shrink-0 w-6 h-6 rounded-full bg-gray-800 text-white text-xs font-bold flex items-center justify-center">
-                        {index + 1}
-                    </span>
+            {/* List Table */}
+            <div className="space-y-1 max-h-64 overflow-y-auto pr-1">
+                {stops.map((stop, index) => {
+                    const isUrgent = stop.priority === "urgent";
+                    const isFlexible = stop.priority === "flexible";
+                    const seqNum = String(index + 1).padStart(2, "0");
 
-                    {/* Stop info */}
-                    <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-800 truncate">
-                            {stop.name}
-                        </p>
-                        <p className="text-xs text-gray-400 mt-0.5">
-                            {stop.position[0].toFixed(4)}, {stop.position[1].toFixed(4)}
-                        </p>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex gap-1 flex-shrink-0">
-                        <button
-                            onClick={() => onEdit(stop)}
-                            className="px-2 py-1 text-xs text-blue-600 hover:bg-blue-100 rounded transition-colors"
-                            title="Edit this stop"
+                    return (
+                        <div
+                            key={stop.id || index}
+                            className="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 hover:border-slate-700 p-2 rounded transition-colors group"
                         >
-                            Edit
-                        </button>
-                        <button
-                            onClick={() => onDelete(stop.id)}
-                            className="px-2 py-1 text-xs text-red-500 hover:bg-red-50 rounded transition-colors"
-                            title="Delete this stop"
-                        >
-                            ✕
-                        </button>
-                    </div>
-                </div>
-            ))}
+                            {/* Left: Sequence & Info */}
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <span className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded border ${
+                                    isUrgent 
+                                        ? "bg-red-950/60 text-red-400 border-red-800/80" 
+                                        : "bg-slate-800 text-slate-300 border-slate-700"
+                                }`}>
+                                    {seqNum}
+                                </span>
 
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                        <p className="text-xs font-semibold text-slate-100 truncate">
+                                            {stop.name}
+                                        </p>
+                                        {isUrgent && (
+                                            <span className="text-[9px] px-1 py-0.2 rounded font-mono font-bold bg-red-950 text-red-300 border border-red-800">
+                                                URGENT
+                                            </span>
+                                        )}
+                                        {isFlexible && (
+                                            <span className="text-[9px] px-1 py-0.2 rounded font-mono font-medium bg-slate-800 text-slate-400 border border-slate-700">
+                                                FLEX
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="text-[10px] text-slate-500 font-mono mt-0.5 truncate">
+                                        {Array.isArray(stop.position)
+                                            ? `${stop.position[0].toFixed(4)}, ${stop.position[1].toFixed(4)}`
+                                            : ""}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Right: Operational Actions */}
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => handleEdit(stop)}
+                                    className="px-2 py-1 text-[11px] font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded transition-colors cursor-pointer"
+                                    title="Edit Stop"
+                                >
+                                    Edit
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleDelete(stop.id)}
+                                    className="px-2 py-1 text-[11px] font-medium text-red-400 hover:text-red-300 hover:bg-red-950/50 border border-slate-800 hover:border-red-900 rounded transition-colors cursor-pointer"
+                                    title="Remove Stop"
+                                >
+                                    ✕
+                                </button>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
         </div>
     );
 }

@@ -157,3 +157,7 @@ Stops | Avg Naive | Avg NN    | Avg 2-Opt  | Avg Reduc % | Min Reduc % | Max Red
 - [x] **NFR-1 through NFR-8:** Verified via automated Vitest suite and `node:test` integration harness.
 - [x] **Empirical Benchmarks:** Verified on 50 deterministic datasets with $< 28.5\text{ms}$ latency for 50 stops.
 - [x] **Sign-off:** Approved for Flagship Production Release v1.0.
+
+---
+
+Copyright © 2026 Rahul Yadav. All rights reserved.

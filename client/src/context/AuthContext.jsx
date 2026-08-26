@@ -19,57 +19,58 @@ export function AuthProvider({ children }) {
         localStorage.removeItem("routeiq_user");
     }, []);
 
-    // ── Auto-Initialize or Verify Session ──────────────────────────────────
+    // ── Verify session on initial app mount ──────────────────────────────────
     useEffect(() => {
-        async function initAuth() {
-            // If already have token, verify it with backend
-            if (token) {
-                try {
-                    const res = await fetch(`${API_BASE}/auth/me`, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
+        let isMounted = true;
 
-                    if (res.ok) {
-                        const data = await res.json();
-                        setUser(data.user);
-                        localStorage.setItem("routeiq_user", JSON.stringify(data.user));
-                        setIsLoading(false);
-                        return;
-                    }
-                } catch (err) {
-                    console.warn("Auth check network fallback:", err);
+        async function initAuth() {
+            const storedToken = localStorage.getItem("routeiq_token");
+            if (!storedToken) {
+                if (isMounted) {
+                    setToken(null);
+                    setUser(null);
                     setIsLoading(false);
-                    return;
                 }
+                return;
             }
 
-            // If no token, auto-seed a demo dispatcher session for instant access
             try {
-                const res = await fetch(`${API_BASE}/auth/login`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        email: "dispatcher@routeiq.com",
-                        password: "password123"
-                    })
+                const res = await fetch(`${API_BASE}/auth/me`, {
+                    headers: { Authorization: `Bearer ${storedToken}` }
                 });
 
                 if (res.ok) {
                     const data = await res.json();
-                    setToken(data.token);
-                    setUser(data.user);
-                    localStorage.setItem("routeiq_token", data.token);
-                    localStorage.setItem("routeiq_user", JSON.stringify(data.user));
+                    if (isMounted) {
+                        setUser(data.user);
+                        setToken(storedToken);
+                        localStorage.setItem("routeiq_user", JSON.stringify(data.user));
+                        setIsLoading(false);
+                    }
+                    return;
+                } else if (res.status === 401 || res.status === 403) {
+                    // Token expired or invalid
+                    if (isMounted) {
+                        logout();
+                        setIsLoading(false);
+                    }
+                    return;
                 }
             } catch (err) {
-                console.warn("Auto-demo login fallback:", err);
-            } finally {
+                console.warn("Auth check network error, falling back to cached user if valid:", err);
+            }
+
+            if (isMounted) {
                 setIsLoading(false);
             }
         }
 
         initAuth();
-    }, [token, logout]);
+
+        return () => {
+            isMounted = false;
+        };
+    }, [logout]);
 
     const login = async (email, password) => {
         const res = await fetch(`${API_BASE}/auth/login`, {
