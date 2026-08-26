@@ -363,7 +363,7 @@ function Dispatcher() {
     const totalCount = optimizedStops.length || stops.length;
 
     return (
-        <div className="flex flex-col h-[calc(100vh-53px)] overflow-hidden bg-slate-950 text-slate-100 font-sans">
+        <div className="flex flex-col h-[calc(100vh-80px)] overflow-hidden bg-slate-950 text-slate-100 font-sans">
 
             {/* ── MOBILE / TABLET TAB CONTROLS (< lg screen) ───────── */}
             <div className="lg:hidden flex bg-slate-900 border-b border-slate-800 p-1.5 gap-1.5 flex-shrink-0 z-20">
@@ -551,7 +551,7 @@ function Dispatcher() {
                 {/* ══════════════════════════════════════════════════════
                     CENTER COLUMN: PRIMARY GIS MAP VIEW (~55-60% WIDTH)
                     ══════════════════════════════════════════════════════ */}
-                <main className={`flex-1 flex flex-col relative min-w-0 ${
+                <main className={`flex-1 flex flex-col relative min-w-0 h-full overflow-hidden ${
                     mobileTab === "map" ? "flex" : "hidden lg:flex"
                 }`}>
 

@@ -319,7 +319,7 @@ function Driver() {
     }
 
     return (
-        <div className="flex flex-col md:flex-row h-[calc(100vh-53px)] overflow-hidden bg-slate-950 text-slate-100 font-sans">
+        <div className="flex flex-col md:flex-row h-[calc(100vh-80px)] overflow-hidden bg-slate-950 text-slate-100 font-sans">
 
             {/* ── MOBILE VIEW TAB SWITCHER ─────────────────────────── */}
             <div className="md:hidden flex bg-slate-900 border-b border-slate-800 p-1.5 gap-1.5 flex-shrink-0 z-20">
@@ -574,7 +574,7 @@ function Driver() {
             </aside>
 
             {/* ── RIGHT MAIN MAP AREA ──────────────────────────────── */}
-            <main className={`flex-1 flex flex-col relative ${
+            <main className={`flex-1 flex flex-col relative h-full overflow-hidden min-w-0 ${
                 mobileTab === "checklist" ? "hidden md:flex" : "flex"
             }`}>
 

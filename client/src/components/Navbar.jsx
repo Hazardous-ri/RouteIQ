@@ -39,7 +39,7 @@ function Navbar() {
     };
 
     return (
-        <header className="sticky top-0 z-50 bg-slate-900 border-b border-slate-800 px-4 lg:px-6 py-2.5">
+        <header className="sticky top-0 z-[1500] bg-slate-900 border-b border-slate-800 px-4 lg:px-6 py-2.5">
             <div className="max-w-[1920px] mx-auto flex items-center justify-between">
                 
                 {/* Brand & Nav */}
