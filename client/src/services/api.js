@@ -5,7 +5,7 @@
 //   with automatic JWT bearer token injection and error handling.
 // ───────────────────────────────────────────────────────────────────────────
 
-const API_BASE = "http://127.0.0.1:4000/api";
+const API_BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:4000") + (import.meta.env.VITE_API_URL?.endsWith("/api") ? "" : "/api");
 
 function getHeaders() {
     const token = localStorage.getItem("routeiq_token");
