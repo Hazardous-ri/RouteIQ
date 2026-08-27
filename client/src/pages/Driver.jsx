@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import MapView from "../components/MapView";
 import { socket } from "../services/socket";
-import { fetchPublishedRoute } from "../services/api";
+import { fetchPublishedRoute, fetchRouteProgress, completeDriverStop } from "../services/api";
 import { getDrivingRoute } from "../services/osrm";
 import calculateDistance from "../utils/distance";
 
@@ -12,9 +12,11 @@ function Driver() {
     // ── Published Route State ──────────────────────────────────────────────
     const [publishedRoute, setPublishedRoute] = useState(null);
     const [isLoadingRoute, setIsLoadingRoute] = useState(true);
+    const [apiError, setApiError] = useState(null);
 
-    // ── Driver Progress ───────────────────────────────────────────────────
+    // ── Driver Progress (Persisted from Backend PostgreSQL) ─────────────────
     const [completedIds, setCompletedIds] = useState(() => new Set());
+    const inFlightCompletionsRef = useRef(new Set());
 
     const completedIdsRef = useRef(completedIds);
     useEffect(() => {
@@ -44,16 +46,17 @@ function Driver() {
     const publishedRouteRef = useRef(publishedRoute);
     useEffect(() => { publishedRouteRef.current = publishedRoute; }, [publishedRoute]);
 
-    // ── 1. Fetch Active Route from Backend DB on Mount ────────────────────
+    // ── 1. Fetch Active Route & Persistent Progress from DB on Mount ───────
     useEffect(() => {
         let isMounted = true;
 
-        async function loadActiveRoute() {
+        async function loadActiveRouteAndProgress() {
             try {
                 const dbRoute = await fetchPublishedRoute();
                 if (!isMounted) return;
 
                 if (dbRoute && dbRoute.stops && dbRoute.stops.length > 0) {
+                    // Fetch road geometry polyline if needed
                     if (!dbRoute.osrmRoute || dbRoute.osrmRoute.length <= dbRoute.stops.length + 2) {
                         try {
                             const waypoints = [dbRoute.depot, ...dbRoute.stops.map(s => s.position), dbRoute.depot];
@@ -66,15 +69,33 @@ function Driver() {
                             console.warn("OSRM road geometry fetch fallback:", e?.message);
                         }
                     }
+
+                    // Restore persisted stop completion from PostgreSQL
+                    let completedSet = new Set();
+                    if (dbRoute.id) {
+                        const progress = await fetchRouteProgress(dbRoute.id);
+                        if (progress?.completedStopIds) {
+                            completedSet = new Set(progress.completedStopIds);
+                        } else if (dbRoute.completedStopIds) {
+                            completedSet = new Set(dbRoute.completedStopIds);
+                        } else {
+                            const completedFromStops = dbRoute.stops
+                                .filter((s) => s.status === "completed")
+                                .map((s) => s.id);
+                            completedSet = new Set(completedFromStops);
+                        }
+                    }
+
                     if (isMounted) {
                         setPublishedRoute(dbRoute);
+                        setCompletedIds(completedSet);
                         if (dbRoute.depot) {
                             setDriverPosition(dbRoute.depot);
                         }
                     }
                 }
             } catch (err) {
-                console.warn("Could not fetch published route:", err);
+                console.warn("Could not fetch published route and progress:", err);
             } finally {
                 if (isMounted) {
                     setIsLoadingRoute(false);
@@ -82,7 +103,7 @@ function Driver() {
             }
         }
 
-        loadActiveRoute();
+        loadActiveRouteAndProgress();
         return () => { isMounted = false; };
     }, []);
 
@@ -102,7 +123,7 @@ function Driver() {
                     }
                 }
                 setPublishedRoute(newRoute);
-                setCompletedIds(new Set());
+                setCompletedIds(new Set()); // Brand new route starts clean
                 if (newRoute.depot) {
                     setDriverPosition(newRoute.depot);
                 }
@@ -111,6 +132,77 @@ function Driver() {
 
         socket.on("dispatcher:route_published", handleNewRoute);
         return () => socket.off("dispatcher:route_published", handleNewRoute);
+    }, []);
+
+    // ── Check if a stop is completed (string and number resilient) ────────
+    const isStopCompleted = useCallback((stopId) => {
+        return completedIds.has(stopId) ||
+               completedIds.has(Number(stopId)) ||
+               completedIds.has(String(stopId));
+    }, [completedIds]);
+
+    // ── Unified Persistent Stop Completion Handler ────────────────────────
+    const completeStop = useCallback(async (stopId, isDone = true) => {
+        const route = publishedRouteRef.current;
+        const routeId = route?.id || "default";
+
+        // Idempotency lock: avoid duplicate in-flight requests
+        const lockKey = String(stopId);
+        if (inFlightCompletionsRef.current.has(lockKey)) return;
+        inFlightCompletionsRef.current.add(lockKey);
+
+        try {
+            // 1. Persist to backend via REST API
+            const res = await completeDriverStop(routeId, stopId, isDone);
+            
+            // 2. Update React state with normalized ID representations
+            const serverCompletedIds = res?.completedStopIds || [stopId];
+            const normalizedSet = new Set();
+            serverCompletedIds.forEach(id => {
+                normalizedSet.add(id);
+                normalizedSet.add(Number(id));
+                normalizedSet.add(String(id));
+            });
+
+            setCompletedIds(normalizedSet);
+            setApiError(null);
+
+            // 3. Emit Socket.IO event for Dispatcher Control Tower synchronization
+            socket.emit("driver:stop_completed", {
+                routeId,
+                stopId,
+                isDone,
+                completedIds: serverCompletedIds
+            });
+        } catch (err) {
+            console.error("Delivery stop completion failed:", err);
+            
+            // Local optimistic fallback if network blip occurs
+            setCompletedIds((prev) => {
+                const nextSet = new Set(prev);
+                if (isDone) {
+                    nextSet.add(stopId);
+                    nextSet.add(Number(stopId));
+                    nextSet.add(String(stopId));
+                } else {
+                    nextSet.delete(stopId);
+                    nextSet.delete(Number(stopId));
+                    nextSet.delete(String(stopId));
+                }
+                return nextSet;
+            });
+
+            socket.emit("driver:stop_completed", {
+                routeId,
+                stopId,
+                isDone,
+                completedIds: Array.from(completedIdsRef.current)
+            });
+
+            setApiError(err.message || "Unable to save delivery status. Please retry.");
+        } finally {
+            inFlightCompletionsRef.current.delete(lockKey);
+        }
     }, []);
 
     // ── Broadcast Telemetry Helper ────────────────────────────────────────
@@ -128,44 +220,31 @@ function Driver() {
         });
     }, []);
 
-    // ── Toggle Stop Done ──────────────────────────────────────────────────
-    const toggleStopDone = useCallback((stopId) => {
-        setCompletedIds((prevCompleted) => {
-            const newCompleted = new Set(prevCompleted);
-            const isDone = !newCompleted.has(stopId);
-
-            if (isDone) {
-                newCompleted.add(stopId);
-            } else {
-                newCompleted.delete(stopId);
-            }
-
-            socket.emit("driver:stop_completed", {
-                stopId,
-                isDone,
-                completedIds: Array.from(newCompleted)
-            });
-
-            return newCompleted;
-        });
-    }, []);
-
-    // ── Auto-Arrival Proximity Detection (250m Radius) ────────────────────
+    // ── Auto-Arrival Proximity Detection (Precise 40m Active Stop Radius) ──
     const checkAutoArrival = useCallback((currentPos) => {
         const route = publishedRouteRef.current;
         if (!route?.stops || !currentPos) return;
 
-        const ARRIVAL_RADIUS_KM = 0.25; // 250m
-
-        route.stops.forEach((stop) => {
-            if (!completedIdsRef.current.has(stop.id)) {
-                const distKm = calculateDistance(currentPos, stop.position);
-                if (distKm <= ARRIVAL_RADIUS_KM) {
-                    toggleStopDone(stop.id);
-                }
-            }
+        // Auto-arrival should ONLY trigger for the CURRENT active target stop
+        const currentTarget = route.stops.find((s) => {
+            const isDone = completedIdsRef.current.has(s.id) ||
+                           completedIdsRef.current.has(Number(s.id)) ||
+                           completedIdsRef.current.has(String(s.id));
+            return !isDone;
         });
-    }, [toggleStopDone]);
+
+        if (!currentTarget) return;
+
+        // If the driver is still at index 0 (the starting depot), avoid instant zero-tick completion
+        if (simulationIndexRef.current === 0) return;
+
+        const distKm = calculateDistance(currentPos, currentTarget.position);
+        const ARRIVAL_RADIUS_KM = 0.05; // 50m precise auto-arrival threshold
+
+        if (distKm <= ARRIVAL_RADIUS_KM) {
+            completeStop(currentTarget.id, true);
+        }
+    }, [completeStop]);
 
     function computeHeading(prev, curr) {
         if (!prev || !curr) return 0;
@@ -204,25 +283,40 @@ function Driver() {
         simulationIndexRef.current = 0;
 
         simulationTimerRef.current = setInterval(() => {
-            simulationIndexRef.current += 1;
-
-            if (simulationIndexRef.current >= polyline.length) {
+            let idx = simulationIndexRef.current;
+            if (idx >= polyline.length) {
                 stopSimulation();
                 return;
             }
 
-            const prevPos = polyline[simulationIndexRef.current - 1];
-            const currPos = polyline[simulationIndexRef.current];
-            const heading = computeHeading(prevPos, currPos);
-            const speed = Math.floor(28 + Math.random() * 15); // 28-43 km/h
+            const currentPos = polyline[idx];
+            const nextPos = polyline[Math.min(idx + 1, polyline.length - 1)];
+            const hdg = computeHeading(currentPos, nextPos);
+            const spd = Math.floor(Math.random() * 15) + 30; // 30-45 km/h
 
-            broadcastTelemetry(currPos, heading, speed, false);
-            checkAutoArrival(currPos);
+            broadcastTelemetry(currentPos, hdg, spd, false);
+            checkAutoArrival(currentPos);
 
-        }, 600);
+            simulationIndexRef.current = idx + 1;
+        }, 1200);
     }, [broadcastTelemetry, checkAutoArrival, stopSimulation]);
 
-    // ── HTML5 Geolocation (Real GPS Tracking) ──────────────────────────────
+    // ── Simulate Route Detour (>500m off road path) ───────────────────────
+    const simulateDetour = useCallback(() => {
+        const route = publishedRouteRef.current;
+        if (!route || !route.depot) {
+            alert("No route available to simulate detour.");
+            return;
+        }
+
+        stopSimulation();
+
+        // Place driver ~800m off-route near depot
+        const detourPos = [route.depot[0] + 0.0075, route.depot[1] + 0.0075];
+        broadcastTelemetry(detourPos, 45, 25, true);
+    }, [broadcastTelemetry, stopSimulation]);
+
+    // ── Live Geolocation (Browser GPS) ────────────────────────────────────
     const stopLiveGps = useCallback(() => {
         if (geoWatchIdRef.current !== null) {
             navigator.geolocation.clearWatch(geoWatchIdRef.current);
@@ -245,39 +339,27 @@ function Driver() {
         setIsLiveGps(true);
         socket.emit("driver:status_toggle", { isLive: true, isSimulating: false });
 
-        let lastPos = null;
-
+        let prevPos = null;
         geoWatchIdRef.current = navigator.geolocation.watchPosition(
             (pos) => {
-                const currPos = [pos.coords.latitude, pos.coords.longitude];
-                const heading = pos.coords.heading || (lastPos ? computeHeading(lastPos, currPos) : 0);
-                const speed = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+                const currentPos = [pos.coords.latitude, pos.coords.longitude];
+                const spd = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+                const hdg = pos.coords.heading || (prevPos ? computeHeading(prevPos, currentPos) : 0);
 
-                lastPos = currPos;
-                broadcastTelemetry(currPos, heading, speed, false);
-                checkAutoArrival(currPos);
+                broadcastTelemetry(currentPos, hdg, spd, false);
+                checkAutoArrival(currentPos);
+                prevPos = currentPos;
             },
             (err) => {
-                alert(`GPS Tracking Error: ${err.message}`);
+                console.warn("GPS watch error:", err.message);
                 stopLiveGps();
+                alert(`GPS error: ${err.message}`);
             },
-            {
-                enableHighAccuracy: true,
-                maximumAge: 1000,
-                timeout: 5000
-            }
+            { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
         );
-    }, [stopSimulation, stopLiveGps, broadcastTelemetry, checkAutoArrival]);
+    }, [broadcastTelemetry, checkAutoArrival, stopLiveGps, stopSimulation]);
 
-    function handleTriggerDeviation() {
-        if (!driverPosition) {
-            alert("No vehicle location to deviate.");
-            return;
-        }
-        const detourPos = [driverPosition[0] + 0.009, driverPosition[1] + 0.009];
-        broadcastTelemetry(detourPos, driverHeading, 35, true);
-    }
-
+    // Cleanup timers on unmount
     useEffect(() => {
         return () => {
             if (simulationTimerRef.current) clearInterval(simulationTimerRef.current);
@@ -285,34 +367,38 @@ function Driver() {
         };
     }, []);
 
-    // ── Derived View Metrics ───────────────────────────────────────────────
-    const stops = useMemo(() => publishedRoute?.stops || EMPTY_ARRAY, [publishedRoute]);
-    const depot = useMemo(() => publishedRoute?.depot || null, [publishedRoute]);
-    const osrmRoute = useMemo(() => publishedRoute?.osrmRoute || EMPTY_ARRAY, [publishedRoute]);
+    // ── Memoized Derived Values ───────────────────────────────────────────
+    const stops = useMemo(() => publishedRoute?.stops || EMPTY_ARRAY, [publishedRoute?.stops]);
+    const depot = useMemo(() => publishedRoute?.depot || null, [publishedRoute?.depot]);
+    const osrmRoute = useMemo(() => publishedRoute?.osrmRoute || EMPTY_ARRAY, [publishedRoute?.osrmRoute]);
 
-    const completedCount = completedIds.size;
+    // Find the current target stop (first non-completed stop in sequence)
+    const nextPendingStop = useMemo(() => {
+        return stops.find((s) => !isStopCompleted(s.id)) || null;
+    }, [stops, isStopCompleted]);
+
+    const completedCount = useMemo(() => {
+        return stops.filter((s) => isStopCompleted(s.id)).length;
+    }, [stops, isStopCompleted]);
+
     const totalCount = stops.length;
+    const isTourComplete = totalCount > 0 && completedCount >= totalCount;
     const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
-    const nextPendingStop = useMemo(
-        () => stops.find((s) => !completedIds.has(s.id)),
-        [stops, completedIds]
-    );
-
-    const nextStopDistanceKm = (nextPendingStop && driverPosition)
-        ? Math.round(calculateDistance(driverPosition, nextPendingStop.position) * 100) / 100
-        : null;
-
-    const nextStopEtaMin = nextStopDistanceKm !== null
-        ? Math.max(1, Math.round(nextStopDistanceKm * 2))
-        : null;
+    // Next stop distance & ETA calculation
+    let nextStopDistanceKm = null;
+    let nextStopEtaMin = null;
+    if (nextPendingStop && driverPosition) {
+        nextStopDistanceKm = calculateDistance(driverPosition, nextPendingStop.position);
+        nextStopEtaMin = Math.max(1, Math.round(nextStopDistanceKm * 2));
+    }
 
     if (isLoadingRoute) {
         return (
-            <div className="flex items-center justify-center h-[calc(100vh-53px)] bg-slate-950 text-slate-100">
-                <div className="flex flex-col items-center gap-2 font-mono text-xs text-slate-400">
-                    <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                    <p>Loading assigned route...</p>
+            <div className="flex-1 flex items-center justify-center bg-slate-950 text-slate-400 font-mono text-xs">
+                <div className="text-center space-y-2">
+                    <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                    <p>Loading route progress & telematics...</p>
                 </div>
             </div>
         );
@@ -356,18 +442,31 @@ function Driver() {
                         <h1 className="text-slate-100 font-bold text-sm tracking-tight flex items-center gap-1.5">
                             <span>Driver Console</span>
                         </h1>
-                        <p className="text-slate-400 text-xs mt-0.5">
-                            Turn-by-Turn Telematics & Verification
+                        <p className="text-slate-400 text-xs mt-0.5 font-mono">
+                            {publishedRoute?.id ? `Route #${publishedRoute.id} · Dispatched` : "Turn-by-Turn Telematics"}
                         </p>
                     </div>
 
                     <div className="flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-900 text-slate-300 border border-slate-700">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        <span>Route Active</span>
+                        <span className={`w-1.5 h-1.5 rounded-full ${isTourComplete ? "bg-emerald-400" : "bg-blue-400"}`}></span>
+                        <span>{isTourComplete ? "Tour Completed" : "Route Active"}</span>
                     </div>
                 </div>
 
                 <div className="p-3 space-y-3 flex-1">
+
+                    {/* Error Banner if API fails */}
+                    {apiError && (
+                        <div className="bg-red-950/80 border border-red-800 p-2.5 rounded text-xs text-red-200 font-mono flex items-center justify-between">
+                            <span>⚠️ {apiError}</span>
+                            <button
+                                onClick={() => setApiError(null)}
+                                className="text-red-400 hover:text-white font-bold ml-2 cursor-pointer"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                    )}
 
                     {/* ── CURRENT TARGET STOP HERO CARD ── */}
                     {nextPendingStop ? (
@@ -394,7 +493,7 @@ function Driver() {
 
                             <div className="flex items-center justify-between pt-1 border-t border-slate-800 text-xs font-mono">
                                 <span className="text-slate-300">
-                                    Distance: <strong className="text-white">{nextStopDistanceKm !== null ? `${nextStopDistanceKm} km` : "En Route"}</strong>
+                                    Distance: <strong className="text-white">{nextStopDistanceKm !== null ? (nextStopDistanceKm < 1 ? `${Math.round(nextStopDistanceKm * 1000)} m` : `${nextStopDistanceKm.toFixed(2)} km`) : "En Route"}</strong>
                                 </span>
                                 {nextStopEtaMin !== null && (
                                     <span className="text-slate-400">
@@ -415,21 +514,28 @@ function Driver() {
 
                                 <button
                                     type="button"
-                                    onClick={() => toggleStopDone(nextPendingStop.id)}
+                                    onClick={() => completeStop(nextPendingStop.id, true)}
                                     className="py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded transition-colors cursor-pointer text-center"
                                 >
                                     Mark Delivered ✓
                                 </button>
                             </div>
                         </div>
-                    ) : stops.length > 0 ? (
-                        <div className="bg-slate-950 p-4 rounded border border-emerald-800 text-center space-y-1">
+                    ) : isTourComplete ? (
+                        <div className="bg-slate-950 p-4 rounded border border-emerald-800 text-center space-y-1.5 shadow-lg">
                             <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider block">
                                 ✓ Tour Complete
                             </span>
-                            <p className="text-xs text-slate-300">
-                                All {stops.length} assigned delivery stops have been completed.
+                            <p className="text-xs text-slate-200 font-semibold">
+                                {totalCount} / {totalCount} delivery stops completed.
                             </p>
+                            <p className="text-[11px] text-slate-400 font-mono">
+                                All deliveries saved to database.
+                            </p>
+                        </div>
+                    ) : stops.length === 0 ? (
+                        <div className="bg-slate-950 p-4 rounded border border-slate-800 text-center text-xs text-slate-400">
+                            No active route published. Dispatch a route from the Dispatcher.
                         </div>
                     ) : null}
 
@@ -459,11 +565,10 @@ function Driver() {
                             <button
                                 type="button"
                                 onClick={isSimulating ? stopSimulation : startSimulation}
-                                disabled={!publishedRoute}
-                                className={`py-1.5 px-2 text-xs font-semibold rounded border transition-colors cursor-pointer text-center ${
+                                className={`py-1.5 px-2 rounded text-xs font-semibold font-mono border transition-colors cursor-pointer text-center ${
                                     isSimulating
-                                        ? "bg-amber-950 border-amber-500 text-amber-300"
-                                        : "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white"
+                                        ? "bg-amber-950 text-amber-300 border-amber-600"
+                                        : "bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-700"
                                 }`}
                             >
                                 {isSimulating ? "Stop Simulation" : "Simulate Drive"}
@@ -472,101 +577,102 @@ function Driver() {
                             <button
                                 type="button"
                                 onClick={isLiveGps ? stopLiveGps : startLiveGps}
-                                className={`py-1.5 px-2 text-xs font-semibold rounded border transition-colors cursor-pointer text-center ${
+                                className={`py-1.5 px-2 rounded text-xs font-semibold font-mono border transition-colors cursor-pointer text-center ${
                                     isLiveGps
-                                        ? "bg-emerald-950 border-emerald-500 text-emerald-300"
-                                        : "bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white"
+                                        ? "bg-emerald-950 text-emerald-300 border-emerald-600 animate-pulse"
+                                        : "bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-700"
                                 }`}
                             >
-                                {isLiveGps ? "Stop Real GPS" : "Browser GPS"}
+                                {isLiveGps ? "Stop GPS" : "Browser GPS"}
                             </button>
                         </div>
 
-                        {driverPosition && (
-                            <button
-                                type="button"
-                                onClick={handleTriggerDeviation}
-                                className="w-full py-1 text-[11px] font-mono text-red-400 hover:text-red-300 bg-red-950/40 hover:bg-red-950/70 rounded border border-red-900/60 transition-colors cursor-pointer text-center"
-                            >
-                                Simulate Route Detour (&gt;500m Off-Route)
-                            </button>
-                        )}
+                        <button
+                            type="button"
+                            onClick={simulateDetour}
+                            className="w-full py-1.5 px-2 bg-slate-900 hover:bg-slate-800 text-red-400 hover:text-red-300 text-xs font-mono rounded border border-red-950/80 transition-colors cursor-pointer text-center"
+                        >
+                            Simulate Route Detour (&gt;500m Off-Route)
+                        </button>
                     </div>
 
                     {/* ── DELIVERY SEQUENCE CHECKLIST ── */}
                     <div className="space-y-1.5">
-                        <div className="flex items-center justify-between px-1 text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-                            <span>Delivery Sequence Checklist</span>
-                            <span>{stops.length} Stops</span>
+                        <div className="flex items-center justify-between px-1">
+                            <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                                Delivery Sequence Checklist
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-500">
+                                {totalCount} Stops
+                            </span>
                         </div>
 
-                        {stops.length === 0 ? (
-                            <div className="p-4 bg-slate-950 rounded border border-slate-800 text-center">
-                                <p className="text-xs text-slate-400">No active delivery route assigned.</p>
-                            </div>
-                        ) : (
-                            <div className="space-y-1">
-                                {stops.map((stop, index) => {
-                                    const isDone = completedIds.has(stop.id);
-                                    const isNext = !isDone && nextPendingStop?.id === stop.id;
-                                    const seqNum = String(index + 1).padStart(2, "0");
+                        <div className="space-y-1">
+                            {stops.map((stop, idx) => {
+                                const isDone = isStopCompleted(stop.id);
+                                const isCurrent = nextPendingStop?.id === stop.id;
 
-                                    return (
-                                        <div
-                                            key={stop.id || index}
-                                            className={`flex items-center justify-between gap-2 p-2 rounded border transition-colors ${
-                                                isDone
-                                                    ? "bg-slate-950/60 border-slate-900 opacity-60"
-                                                    : isNext
-                                                    ? "bg-slate-900 border-blue-500"
-                                                    : "bg-slate-950 border-slate-800"
-                                            }`}
-                                        >
-                                            <div className="flex items-center gap-2.5 min-w-0">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => toggleStopDone(stop.id)}
-                                                    className={`w-5 h-5 rounded border flex items-center justify-center font-mono text-xs transition-colors cursor-pointer flex-shrink-0 ${
-                                                        isDone
-                                                            ? "bg-emerald-600 border-emerald-500 text-white"
-                                                            : "bg-slate-900 border-slate-700 text-transparent hover:border-slate-500"
-                                                    }`}
-                                                >
-                                                    ✓
-                                                </button>
+                                return (
+                                    <div
+                                        key={stop.id || idx}
+                                        className={`p-2.5 rounded border transition-colors flex items-center justify-between gap-2 ${
+                                            isDone
+                                                ? "bg-slate-950/60 border-slate-800/80 opacity-70"
+                                                : isCurrent
+                                                ? "bg-slate-950 border-blue-600/80 shadow-md"
+                                                : "bg-slate-950/80 border-slate-800"
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-2.5 truncate">
+                                            {/* Checkbox Icon */}
+                                            <button
+                                                type="button"
+                                                onClick={() => completeStop(stop.id, !isDone)}
+                                                className={`w-4 h-4 rounded flex items-center justify-center text-[10px] border transition-colors cursor-pointer flex-shrink-0 ${
+                                                    isDone
+                                                        ? "bg-emerald-600 border-emerald-500 text-white font-bold"
+                                                        : "bg-slate-900 border-slate-700 hover:border-slate-500"
+                                                }`}
+                                            >
+                                                {isDone && "✓"}
+                                            </button>
 
-                                                <div className="min-w-0">
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span className="font-mono text-[10px] text-slate-500">{seqNum}</span>
-                                                        <span className={`text-xs font-semibold truncate ${isDone ? "line-through text-slate-500" : "text-slate-200"}`}>
-                                                            {stop.name}
+                                            <div className="truncate">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="text-[11px] font-mono text-slate-500">
+                                                        {String(idx + 1).padStart(2, "0")}
+                                                    </span>
+                                                    <span className={`text-xs font-semibold truncate ${
+                                                        isDone ? "line-through text-slate-500" : "text-slate-200"
+                                                    }`}>
+                                                        {stop.name}
+                                                    </span>
+                                                    {stop.priority === "urgent" && (
+                                                        <span className="px-1 py-0.2 rounded text-[8px] font-mono font-bold bg-red-950 text-red-300 border border-red-800 flex-shrink-0">
+                                                            URGENT
                                                         </span>
-                                                        {stop.priority === "urgent" && (
-                                                            <span className="text-[9px] font-mono font-bold text-red-400 bg-red-950 px-1 py-0.2 rounded border border-red-900">
-                                                                URGENT
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <p className="text-[10px] font-mono text-slate-500">
-                                                        {stop.position[0].toFixed(4)}, {stop.position[1].toFixed(4)}
-                                                    </p>
+                                                    )}
                                                 </div>
-                                            </div>
 
-                                            <span className={`text-[10px] font-mono font-semibold ${
-                                                isDone
-                                                    ? "text-emerald-400"
-                                                    : isNext
-                                                    ? "text-blue-400"
-                                                    : "text-slate-500"
-                                            }`}>
-                                                {isDone ? "DELIVERED" : isNext ? "CURRENT" : "PENDING"}
-                                            </span>
+                                                <p className="text-[10px] font-mono text-slate-500">
+                                                    {stop.position[0].toFixed(4)}, {stop.position[1].toFixed(4)}
+                                                </p>
+                                            </div>
                                         </div>
-                                    );
-                                })}
-                            </div>
-                        )}
+
+                                        <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded flex-shrink-0 ${
+                                            isDone
+                                                ? "bg-emerald-950/60 text-emerald-400 border border-emerald-900/80"
+                                                : isCurrent
+                                                ? "bg-blue-950 text-blue-400 border border-blue-800"
+                                                : "text-slate-500"
+                                        }`}>
+                                            {isDone ? "DELIVERED" : isCurrent ? "CURRENT" : "PENDING"}
+                                        </span>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
 
                 </div>
@@ -599,11 +705,13 @@ function Driver() {
                 <MapView
                     stops={stops}
                     depot={depot}
+                    isDepotMode={false}
+                    selectedPosition={null}
+                    onMapClick={() => {}}
                     roadRoutePositions={osrmRoute}
                     routePositions={osrmRoute}
                     driverPosition={driverPosition}
                     driverHeading={driverHeading}
-                    isDeviated={isDeviated}
                     completedStopIds={completedIds}
                 />
 

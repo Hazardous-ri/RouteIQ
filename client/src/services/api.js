@@ -144,6 +144,36 @@ export async function publishRoute(payload) {
     return payload;
 }
 
+// ─── Driver Progress & Stop Completion API ────────────────────────────────
+export async function fetchRouteProgress(routeId) {
+    try {
+        const res = await fetch(`${API_BASE}/routes/${routeId}/progress`, {
+            headers: getHeaders()
+        });
+        if (res.ok) {
+            return await res.json();
+        }
+    } catch (err) {
+        console.warn("Error fetching route progress from backend DB:", err);
+    }
+    return null;
+}
+
+export async function completeDriverStop(routeId, stopId, isDone = true) {
+    const res = await fetch(`${API_BASE}/routes/${routeId}/stops/${stopId}/complete`, {
+        method: "PATCH",
+        headers: getHeaders(),
+        body: JSON.stringify({ isDone })
+    });
+
+    if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Failed to update delivery status (${res.status})`);
+    }
+
+    return await res.json();
+}
+
 export default {
     fetchStops,
     createStop,
@@ -152,5 +182,7 @@ export default {
     fetchDepot,
     saveDepot,
     fetchPublishedRoute,
-    publishRoute
+    publishRoute,
+    fetchRouteProgress,
+    completeDriverStop
 };

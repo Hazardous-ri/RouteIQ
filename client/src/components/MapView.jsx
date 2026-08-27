@@ -33,7 +33,31 @@ const depotIcon = L.divIcon({
 });
 
 // ─── Priority-Aware Stop Icon (Clean Numbered Operational Badge) ───────────
-const createStopIcon = (index, priority = "standard") => {
+const createStopIcon = (index, priority = "standard", isCompleted = false) => {
+    if (isCompleted) {
+        return L.divIcon({
+            html: `
+                <div style="
+                    background-color: #065f46;
+                    color: #ecfdf5;
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 50%;
+                    border: 2px solid #10b981;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 12px;
+                    font-weight: 800;
+                    box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+                ">✓</div>
+            `,
+            className: "",
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+        });
+    }
+
     const isUrgent = priority === "urgent";
     const bg = isUrgent ? "#991b1b" : "#1e293b";
     const border = isUrgent ? "#ef4444" : "#3b82f6";
@@ -166,7 +190,6 @@ function MapView({
     driverPosition = null,
     driverHeading = 0,
     isDeviated = false,
-    // eslint-disable-next-line no-unused-vars
     completedStopIds = new Set()
 }) {
     // Dynamic initial center computed from depot, first stop, or New Delhi India default
@@ -213,12 +236,18 @@ function MapView({
             )}
 
             {/* ── Delivery stop markers ── */}
-            {stops.map((stop, idx) => (
-                <Marker
-                    key={stop.id || idx}
-                    position={stop.position}
-                    icon={createStopIcon(idx, stop.priority)}
-                >
+            {stops.map((stop, idx) => {
+                const isStopDone = completedStopIds && (
+                    completedStopIds.has(stop.id) ||
+                    completedStopIds.has(Number(stop.id)) ||
+                    completedStopIds.has(String(stop.id))
+                );
+                return (
+                    <Marker
+                        key={stop.id || idx}
+                        position={stop.position}
+                        icon={createStopIcon(idx, stop.priority, isStopDone)}
+                    >
                     <Popup>
                         <div className="text-xs space-y-1">
                             <div className="flex items-center justify-between gap-2">
@@ -235,7 +264,8 @@ function MapView({
                         </div>
                     </Popup>
                 </Marker>
-            ))}
+                );
+            })}
 
             {/* ── "Pending" selected location marker ── */}
             {selectedPosition && (

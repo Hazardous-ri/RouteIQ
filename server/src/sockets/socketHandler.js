@@ -1,4 +1,5 @@
 import { store } from "../models/store.js";
+import { routeRepository } from "../db/repositories/routeRepository.js";
 
 // ─── Real-Time WebSocket Event Handler ─────────────────────────────────────
 //
@@ -27,13 +28,34 @@ export const registerSocketHandlers = (io) => {
         });
 
         // 2. Driver updates stop completion status
-        socket.on("driver:stop_completed", ({ stopId, isDone }) => {
-            const completedIds = store.updateStopCompletion(stopId, isDone);
-            io.emit("dispatcher:stop_updated", {
-                stopId,
-                isDone,
-                completedIds
-            });
+        socket.on("driver:stop_completed", async ({ routeId, stopId, isDone = true }) => {
+            try {
+                const targetRouteId = routeId || store.getPublishedRoute()?.id || "default";
+                const result = await routeRepository.completeStop({
+                    routeId: targetRouteId,
+                    stopId,
+                    isDone
+                });
+
+                io.emit("dispatcher:stop_updated", {
+                    routeId: result.routeId,
+                    stopId: result.stopId,
+                    status: result.status,
+                    completedAt: result.completedAt,
+                    completedIds: result.completedStopIds,
+                    completedCount: result.completedCount,
+                    totalStops: result.totalStops,
+                    isCompleted: result.isCompleted
+                });
+            } catch (err) {
+                console.warn("Socket stop completion update failed:", err?.message);
+                const completedIds = store.updateStopCompletion(stopId, isDone);
+                io.emit("dispatcher:stop_updated", {
+                    stopId,
+                    isDone,
+                    completedIds
+                });
+            }
         });
 
         // 3. Driver toggles simulation / live GPS status
