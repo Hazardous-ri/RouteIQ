@@ -2,7 +2,9 @@ import { createContext, useContext, useState, useEffect, useCallback } from "rea
 
 const AuthContext = createContext(null);
 
-const API_BASE = "http://127.0.0.1:4000/api";
+const API_BASE =
+    (import.meta.env.VITE_API_URL || "http://127.0.0.1:4000")
+    + (import.meta.env.VITE_API_URL?.endsWith("/api") ? "" : "/api");
 
 export function AuthProvider({ children }) {
     const [token, setToken] = useState(() => localStorage.getItem("routeiq_token"));
