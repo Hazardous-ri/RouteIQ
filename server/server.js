@@ -25,8 +25,8 @@ registerSocketHandlers(io);
 async function startServer() {
     await initDb();
 
-    server.listen(PORT, () => {
-        console.log(`🚀 RouteIQ Server listening on http://127.0.0.1:${PORT}`);
+    server.listen(PORT, "0.0.0.0", () => {
+        console.log(`🚀 RouteIQ Server listening on port ${PORT}`);
     });
 }
 

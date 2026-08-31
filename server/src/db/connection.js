@@ -45,6 +45,19 @@ export async function initDb() {
             const schemaPath = path.join(__dirname, "schema.sql");
             const schemaSql = fs.readFileSync(schemaPath, "utf-8");
             await client.query(schemaSql);
+
+            // Migration: Ensure routes_status_check includes 'published'
+            await client.query(`
+                DO $$
+                BEGIN
+                    ALTER TABLE routes DROP CONSTRAINT IF EXISTS routes_status_check;
+                    ALTER TABLE routes ADD CONSTRAINT routes_status_check 
+                        CHECK (status IN ('draft', 'published', 'optimized', 'assigned', 'in_progress', 'completed'));
+                EXCEPTION
+                    WHEN others THEN NULL;
+                END $$;
+            `);
+
             isConnected = true;
             console.log("🐘 PostgreSQL connected & schema verified successfully.");
             return true;

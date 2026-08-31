@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS stops (
 CREATE TABLE IF NOT EXISTS routes (
     id SERIAL PRIMARY KEY,
     depot_id INT REFERENCES depots(id) ON DELETE SET NULL,
-    status VARCHAR(20) DEFAULT 'draft' CHECK (status IN ('draft', 'optimized', 'assigned', 'in_progress', 'completed')),
+    status VARCHAR(20) DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'optimized', 'assigned', 'in_progress', 'completed')),
     total_distance DOUBLE PRECISION DEFAULT 0,
     estimated_duration DOUBLE PRECISION DEFAULT 0,
     naive_distance DOUBLE PRECISION DEFAULT 0,

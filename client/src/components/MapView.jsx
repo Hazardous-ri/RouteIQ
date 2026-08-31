@@ -32,6 +32,25 @@ const depotIcon = L.divIcon({
     iconAnchor: [16, 32],
 });
 
+
+
+// ─── Selected Coordinate Icon (Pending Location Drop) ──────────────────────
+const selectedIcon = L.divIcon({
+    html: `
+        <div style="
+            width: 18px;
+            height: 18px;
+            background: #f59e0b;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 0 5px rgba(245,158,11,0.25), 0 3px 8px rgba(0,0,0,0.4);
+        "></div>
+    `,
+    className: "",
+    iconSize: [18, 18],
+    iconAnchor: [9, 9]
+});
+
 // ─── Priority-Aware Stop Icon (Clean Numbered Operational Badge) ───────────
 const createStopIcon = (index, priority = "standard", isCompleted = false) => {
     if (isCompleted) {
@@ -269,7 +288,7 @@ function MapView({
 
             {/* ── "Pending" selected location marker ── */}
             {selectedPosition && (
-                <Marker position={selectedPosition}>
+                <Marker position={selectedPosition} icon={selectedIcon}>
                     <Popup>
                         <div className="text-xs font-semibold text-slate-200">Selected Coordinate</div>
                     </Popup>

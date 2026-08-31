@@ -136,6 +136,12 @@ export const routeRepository = {
                     [status, completedAt, targetRouteId, targetStopId]
                 );
 
+                // Also update the master stops table status for consistency
+                await query(
+                    `UPDATE stops SET status = $1 WHERE id = $2`,
+                    [status, targetStopId]
+                ).catch(() => {});
+
                 if (updateRes.rows.length === 0) {
                     // If stop wasn't attached to route, try to find and attach
                     const checkStop = await query("SELECT id FROM stops WHERE id = $1", [targetStopId]).catch(() => ({ rows: [] }));
@@ -220,16 +226,35 @@ export const routeRepository = {
                 const formattedStops = [];
                 for (let i = 0; i < stops.length; i++) {
                     const s = stops[i];
-                    let stopId = s.id;
+                    let stopId = typeof s.id === "number" && s.id > 0 && s.id <= 2147483647 ? s.id : null;
 
-                    // If stop id is client timestamp or not in DB, insert it
-                    const existingStop = await client.query("SELECT id FROM stops WHERE id = $1", [stopId]).catch(() => ({ rows: [] }));
-                    if (existingStop.rows.length === 0) {
+                    if (stopId) {
+                        const existingStop = await client.query("SELECT id FROM stops WHERE id = $1", [stopId]);
+                        if (existingStop.rows.length === 0) {
+                            stopId = null;
+                        }
+                    }
+
+                    // If not found by ID, look up by name or coordinates to reuse existing record
+                    if (!stopId) {
+                        const matchQuery = await client.query(
+                            `SELECT id FROM stops 
+                             WHERE name = $1 OR (ABS(latitude - $2) < 0.0001 AND ABS(longitude - $3) < 0.0001)
+                             ORDER BY id ASC LIMIT 1`,
+                            [s.name, s.position[0], s.position[1]]
+                        );
+                        if (matchQuery.rows.length > 0) {
+                            stopId = matchQuery.rows[0].id;
+                        }
+                    }
+
+                    // If genuinely new, insert into stops
+                    if (!stopId) {
                         const insertStop = await client.query(
                             `INSERT INTO stops (name, latitude, longitude, priority, created_by)
                              VALUES ($1, $2, $3, $4, $5)
                              RETURNING id`,
-                            [s.name, s.position[0], s.position[1], s.priority || 'standard', createdBy]
+                            [s.name || `Stop ${i + 1}`, s.position[0], s.position[1], s.priority || 'standard', createdBy]
                         );
                         stopId = insertStop.rows[0].id;
                     }
