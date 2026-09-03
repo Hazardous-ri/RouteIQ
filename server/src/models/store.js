@@ -1,17 +1,11 @@
 import { INITIAL_STOPS, INITIAL_DEPOT } from "../config/constants.js";
 
-// ─── In-Memory Data Store ──────────────────────────────────────────────────
-//
-// Centralized state container for delivery stops, depot, published route,
-// and real-time driver telemetry with route-scoped progress tracking.
-// ───────────────────────────────────────────────────────────────────────────
-
 class MemoryStore {
     constructor() {
         this.stops = [...INITIAL_STOPS];
         this.depot = [...INITIAL_DEPOT];
         this.publishedRoute = null;
-        this.routeProgressMap = new Map(); // routeId -> Set<stopId>
+        this.routeProgressMap = new Map();
         this.driverTelemetry = {
             currentPosition: null,
             heading: 0,
@@ -23,7 +17,6 @@ class MemoryStore {
         };
     }
 
-    // Stops
     getStops() {
         return this.stops;
     }
@@ -38,7 +31,6 @@ class MemoryStore {
         return id;
     }
 
-    // Depot
     getDepot() {
         return this.depot;
     }
@@ -48,7 +40,6 @@ class MemoryStore {
         return this.depot;
     }
 
-    // Published Route
     getPublishedRoute() {
         if (!this.publishedRoute) return null;
         const routeId = this.publishedRoute.id || "default";
@@ -76,18 +67,15 @@ class MemoryStore {
             id: routeId
         };
 
-        // Initialize empty completed set for this new route
         if (!this.routeProgressMap.has(routeId)) {
             this.routeProgressMap.set(routeId, new Set());
         }
 
-        // Reset driver telemetry progress for the new route
         this.driverTelemetry.completedIds = [];
         this.driverTelemetry.currentPosition = null;
         return this.getPublishedRoute();
     }
 
-    // Route Progress
     getRouteProgress(routeId) {
         const route = this.publishedRoute;
         const targetRouteId = routeId ? (Number(routeId) || routeId) : route?.id;
@@ -143,7 +131,6 @@ class MemoryStore {
         };
     }
 
-    // Driver Telemetry
     getDriverTelemetry() {
         return this.driverTelemetry;
     }

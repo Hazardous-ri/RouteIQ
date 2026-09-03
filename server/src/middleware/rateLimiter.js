@@ -1,11 +1,5 @@
-// ─── Sliding-Window Memory Rate Limiter ───────────────────────────────────
-//
-// Limits client IP requests to `maxRequests` per `windowMs` to prevent abuse.
-// ───────────────────────────────────────────────────────────────────────────
-
 const ipRequestMap = new Map();
 
-// Periodic cleanup of stale IP windows (unref so tests exit cleanly)
 const cleanupTimer = setInterval(() => {
     const now = Date.now();
     for (const [ip, data] of ipRequestMap.entries()) {
@@ -21,7 +15,7 @@ if (cleanupTimer && typeof cleanupTimer.unref === "function") {
 
 export function rateLimiter({ windowMs = 60000, maxRequests = 200 } = {}) {
     return (req, res, next) => {
-        // Skip rate limiting in test environment
+
         if (process.env.NODE_ENV === "test") {
             return next();
         }

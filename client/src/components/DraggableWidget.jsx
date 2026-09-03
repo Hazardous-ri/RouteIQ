@@ -1,15 +1,5 @@
 import { useState, useRef, useCallback } from "react";
 
-// ─── Draggable & Minimizable Map Overlay Widget ───────────────────────────
-//
-// WHAT IT DOES:
-//   Wraps floating map HUD components (RouteSummary, AlgorithmBenchmark)
-//   allowing users to:
-//   1. Click and drag the header anywhere across the map canvas.
-//   2. Minimize into a compact single-line chip so routes are never obscured.
-//   3. Close / hide with 1 click.
-// ───────────────────────────────────────────────────────────────────────────
-
 export function DraggableWidget({
     title,
     icon = "📊",
@@ -26,9 +16,8 @@ export function DraggableWidget({
     const dragRef = useRef(null);
     const dragOffsetRef = useRef({ x: 0, y: 0 });
 
-    // Handle drag start
     const handlePointerDown = useCallback((e) => {
-        // Only trigger drag if clicked on the header or handle (not buttons)
+
         if (e.target.closest("button") || e.target.closest("input")) return;
 
         setIsDragging(true);
@@ -41,11 +30,10 @@ export function DraggableWidget({
 
     const handlePointerMove = useCallback((e) => {
         if (!isDragging) return;
-        
-        // Calculate new position within window bounds
+
         const newX = Math.max(10, Math.min(window.innerWidth - 320, e.clientX - dragOffsetRef.current.x));
         const newY = Math.max(60, Math.min(window.innerHeight - 100, e.clientY - dragOffsetRef.current.y));
-        
+
         setPosition({ x: newX, y: newY });
     }, [isDragging]);
 
@@ -55,7 +43,7 @@ export function DraggableWidget({
             try {
                 e.currentTarget.releasePointerCapture(e.pointerId);
             } catch {
-                // Ignore if already released
+
             }
         }
     }, [isDragging]);
@@ -76,8 +64,7 @@ export function DraggableWidget({
             }`}
         >
             <div className="bg-gray-900/95 border border-gray-700/80 rounded-2xl overflow-hidden backdrop-blur-md text-white shadow-2xl max-w-sm w-[340px]">
-                
-                {/* ── DRAGGABLE HEADER ── */}
+
                 <div
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
@@ -97,12 +84,11 @@ export function DraggableWidget({
                     </div>
 
                     <div className="flex items-center gap-1.5 ml-2 flex-shrink-0">
-                        {/* Drag Indicator dots */}
+
                         <span className="text-gray-600 text-xs tracking-tighter opacity-60 group-hover:opacity-100 mr-1">
                             ⋮⋮
                         </span>
 
-                        {/* Minimize / Expand Toggle */}
                         <button
                             onClick={() => setIsMinimized(!isMinimized)}
                             className="w-6 h-6 rounded-md bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white text-xs flex items-center justify-center transition-colors cursor-pointer"
@@ -111,7 +97,6 @@ export function DraggableWidget({
                             {isMinimized ? "□" : "—"}
                         </button>
 
-                        {/* Close / Hide Button */}
                         {onClose && (
                             <button
                                 onClick={onClose}
@@ -124,7 +109,6 @@ export function DraggableWidget({
                     </div>
                 </div>
 
-                {/* ── WIDGET CONTENT (Hidden when minimized) ── */}
                 {!isMinimized && (
                     <div className="p-3.5 max-h-[70vh] overflow-y-auto">
                         {children}

@@ -7,7 +7,6 @@ import telemetryRoutes from "./telemetryRoutes.js";
 
 const apiRouter = Router();
 
-// Health check
 apiRouter.get("/health", (req, res) => {
     res.json({
         status: "healthy",
@@ -16,11 +15,10 @@ apiRouter.get("/health", (req, res) => {
     });
 });
 
-// Sub-routes
 apiRouter.use("/auth", authRoutes);
 apiRouter.use("/stops", stopsRoutes);
 apiRouter.use("/depot", depotRoutes);
 apiRouter.use("/routes", routesRoutes);
 apiRouter.use("/driver", telemetryRoutes);
 
-export default apiRouter; 
+export default apiRouter;

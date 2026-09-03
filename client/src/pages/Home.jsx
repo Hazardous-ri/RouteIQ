@@ -11,7 +11,6 @@ function Home() {
     const [isLoading, setIsLoading] = useState(true);
     const [isWsConnected, setIsWsConnected] = useState(socket.connected);
 
-    // Benchmark Suite state
     const [benchmarkResults, setBenchmarkResults] = useState(null);
     const [isRunningBenchmarks, setIsRunningBenchmarks] = useState(false);
 
@@ -74,8 +73,7 @@ function Home() {
 
     return (
         <div className="min-h-screen bg-slate-950 text-slate-100 font-sans">
-            
-            {/* ── OPERATIONS HEADER & ACTION BAR ───────────────────────── */}
+
             <div className="border-b border-slate-800 bg-slate-900/60 px-4 lg:px-8 py-5">
                 <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div>
@@ -106,10 +104,8 @@ function Home() {
 
             <div className="max-w-6xl mx-auto px-4 lg:px-8 py-6 space-y-6">
 
-                {/* ── REAL KPI METRICS GRID ────────────────────────────── */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    
-                    {/* Active Route Distance */}
+
                     <div className="bg-slate-900 border border-slate-800 p-3.5 rounded">
                         <span className="text-[11px] font-mono text-slate-400 uppercase tracking-wider block">
                             Active Route Distance
@@ -125,7 +121,6 @@ function Home() {
                         </p>
                     </div>
 
-                    {/* Queued / Scheduled Stops */}
                     <div className="bg-slate-900 border border-slate-800 p-3.5 rounded">
                         <span className="text-[11px] font-mono text-slate-400 uppercase tracking-wider block">
                             Delivery Stops
@@ -141,7 +136,6 @@ function Home() {
                         </p>
                     </div>
 
-                    {/* Optimization Distance Reduction */}
                     <div className="bg-slate-900 border border-slate-800 p-3.5 rounded">
                         <span className="text-[11px] font-mono text-slate-400 uppercase tracking-wider block">
                             Distance Reduction
@@ -156,7 +150,6 @@ function Home() {
                         </p>
                     </div>
 
-                    {/* Depot Location */}
                     <div className="bg-slate-900 border border-slate-800 p-3.5 rounded">
                         <span className="text-[11px] font-mono text-slate-400 uppercase tracking-wider block">
                             Depot Hub
@@ -171,7 +164,6 @@ function Home() {
 
                 </div>
 
-                {/* ── ACTIVE DISPATCH STATUS CARD ──────────────────────── */}
                 <div className="bg-slate-900 border border-slate-800 rounded p-4 space-y-3">
                     <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                         <div className="flex items-center gap-2">
@@ -240,7 +232,6 @@ function Home() {
                     )}
                 </div>
 
-                {/* ── ALGORITHM BENCHMARK SECTION ─────────────────────── */}
                 <div className="bg-slate-900 border border-slate-800 rounded p-4 space-y-3.5">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
                         <div>

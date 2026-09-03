@@ -1,10 +1,3 @@
-// ─── RouteIQ REST API Client (Backend Database Connection) ──────────────────
-//
-// WHAT IT DOES:
-//   Connects directly to the RouteIQ backend API and PostgreSQL database
-//   with automatic JWT bearer token injection and error handling.
-// ───────────────────────────────────────────────────────────────────────────
-
 const API_BASE = (import.meta.env.VITE_API_URL || "http://127.0.0.1:4000") + (import.meta.env.VITE_API_URL?.endsWith("/api") ? "" : "/api");
 
 function getHeaders() {
@@ -16,7 +9,6 @@ function getHeaders() {
     return headers;
 }
 
-// ─── Stops API ─────────────────────────────────────────────────────────────
 export async function fetchStops() {
     try {
         const res = await fetch(`${API_BASE}/stops`, {
@@ -79,7 +71,6 @@ export async function saveBatchStops(stops) {
     return stops;
 }
 
-// ─── Depot API ─────────────────────────────────────────────────────────────
 export async function fetchDepot() {
     try {
         const res = await fetch(`${API_BASE}/depot`, {
@@ -92,7 +83,7 @@ export async function fetchDepot() {
     } catch (err) {
         console.warn("Error fetching depot from backend DB:", err);
     }
-    return [28.6139, 77.2090]; // Default New Delhi
+    return [28.6139, 77.2090];
 }
 
 export async function saveDepot(depot) {
@@ -112,7 +103,6 @@ export async function saveDepot(depot) {
     return depot;
 }
 
-// ─── Routes API ────────────────────────────────────────────────────────────
 export async function fetchPublishedRoute() {
     try {
         const res = await fetch(`${API_BASE}/routes/published`, {
@@ -144,7 +134,6 @@ export async function publishRoute(payload) {
     return payload;
 }
 
-// ─── Driver Progress & Stop Completion API ────────────────────────────────
 export async function fetchRouteProgress(routeId) {
     try {
         const res = await fetch(`${API_BASE}/routes/${routeId}/progress`, {

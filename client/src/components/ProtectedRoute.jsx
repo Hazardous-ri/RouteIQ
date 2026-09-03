@@ -5,7 +5,6 @@ function ProtectedRoute({ children, allowedRoles }) {
     const { user, isAuthenticated, isLoading, login } = useAuth();
     const location = useLocation();
 
-    // ── Prevent content flash while verifying session ──────────────────────
     if (isLoading) {
         return (
             <div className="flex items-center justify-center h-[calc(100vh-53px)] bg-slate-950 text-slate-100 font-mono text-xs">
@@ -17,12 +16,10 @@ function ProtectedRoute({ children, allowedRoles }) {
         );
     }
 
-    // ── Redirect unauthenticated users to /login with replace ──────────────
     if (!isAuthenticated || !user) {
         return <Navigate to="/login" replace state={{ from: location }} />;
     }
 
-    // ── Role-based access check (RBAC) ─────────────────────────────────────
     if (allowedRoles && !allowedRoles.includes(user.role)) {
         return (
             <div className="flex items-center justify-center h-[calc(100vh-53px)] bg-slate-950 text-slate-100 p-4">
@@ -31,7 +28,7 @@ function ProtectedRoute({ children, allowedRoles }) {
                         Access Restricted ({user.role.toUpperCase()})
                     </h2>
                     <p className="text-xs text-slate-300 leading-relaxed">
-                        Your account has the <strong className="text-red-400 font-mono">{user.role}</strong> role. 
+                        Your account has the <strong className="text-red-400 font-mono">{user.role}</strong> role.
                         This portal requires: <span className="text-blue-400 font-mono font-semibold">{allowedRoles.join(", ")}</span>.
                     </p>
                     <div className="pt-2 flex flex-col sm:flex-row justify-center gap-2">

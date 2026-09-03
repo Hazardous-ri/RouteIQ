@@ -7,7 +7,6 @@ const router = Router();
 
 router.get("/telemetry", getTelemetry);
 
-// Driver-specific route progress aliases
 router.get("/routes/:routeId/progress", requireAuth, getRouteProgress);
 router.patch("/routes/:routeId/stops/:stopId/complete", requireAuth, completeRouteStop);
 router.post("/routes/:routeId/stops/:stopId/complete", requireAuth, completeRouteStop);

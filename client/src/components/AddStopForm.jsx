@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { searchAddress } from "../services/geocoder";
 
-// ─── AddStopForm (Enterprise Operational Stop Input) ───────────────────────
 function AddStopForm({
     name,
     latitude,
@@ -18,12 +17,10 @@ function AddStopForm({
 }) {
     const isEditMode = editingId !== null;
 
-    // ── Address Search State ───────────────────────────────────────────────
     const [searchQuery, setSearchQuery] = useState("");
     const [searchResults, setSearchResults] = useState([]);
     const [isSearching, setIsSearching] = useState(false);
 
-    // ── Handle Search Input Change ─────────────────────────────────────────
     function handleSearchChange(e) {
         const val = e.target.value;
         setSearchQuery(val);
@@ -35,7 +32,6 @@ function AddStopForm({
         }
     }
 
-    // ── Debounced Search Effect (500ms) ────────────────────────────────────
     useEffect(() => {
         if (searchQuery.trim().length < 3) {
             return;
@@ -60,7 +56,7 @@ function AddStopForm({
         setName(result.shortName);
         setLatitude(result.lat.toString());
         setLongitude(result.lng.toString());
-        
+
         setSearchQuery("");
         setSearchResults([]);
         setIsSearching(false);
@@ -103,8 +99,7 @@ function AddStopForm({
 
     return (
         <div className="bg-slate-900 border border-slate-800 rounded p-3 space-y-3">
-            
-            {/* Header */}
+
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <span className="text-xs font-mono font-bold text-slate-200 uppercase tracking-wider">
                     {isEditMode ? "Edit Stop Coordinate" : "Add Delivery Stop"}
@@ -119,7 +114,6 @@ function AddStopForm({
                 )}
             </div>
 
-            {/* Address Search Bar */}
             <div className="relative">
                 <label className="block text-[11px] font-medium text-slate-400 mb-1">
                     Address / Landmark Lookup
@@ -132,7 +126,6 @@ function AddStopForm({
                     className="w-full px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 bg-slate-950 border border-slate-700 rounded focus:outline-none focus:border-blue-500 font-mono"
                 />
 
-                {/* Dropdown */}
                 {isSearching && (
                     <div className="absolute top-full left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded shadow-xl p-2 text-xs text-blue-400 font-mono z-50">
                         Querying Nominatim geocoder...
@@ -159,7 +152,6 @@ function AddStopForm({
                 )}
             </div>
 
-            {/* Stop Name */}
             <div>
                 <label className="block text-[11px] font-medium text-slate-400 mb-1">
                     Stop Name / Customer Reference
@@ -173,7 +165,6 @@ function AddStopForm({
                 />
             </div>
 
-            {/* Coordinates */}
             <div className="grid grid-cols-2 gap-2">
                 <div>
                     <label className="block text-[11px] font-mono text-slate-400 mb-1">
@@ -203,7 +194,6 @@ function AddStopForm({
                 </div>
             </div>
 
-            {/* Priority Selector */}
             <div>
                 <label className="block text-[11px] font-medium text-slate-400 mb-1">
                     Priority Level
@@ -245,7 +235,6 @@ function AddStopForm({
                 </div>
             </div>
 
-            {/* Submit */}
             <button
                 type="button"
                 onClick={handleSubmit}

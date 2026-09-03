@@ -1,8 +1,6 @@
 import { query, isDbConnected, getPool } from "../connection.js";
 import { store } from "../../models/store.js";
 
-// ─── Route Repository (Resilient PostgreSQL + MemoryStore Access) ──────────
-
 export const routeRepository = {
     async getPublished() {
         if (isDbConnected()) {
@@ -18,7 +16,6 @@ export const routeRepository = {
                 if (routeRes.rows.length > 0) {
                     const r = routeRes.rows[0];
 
-                    // Fetch ordered stops from route_stops join table with completion status
                     const stopsRes = await query(
                         `SELECT s.id, s.name, s.latitude, s.longitude, s.priority, rs.sequence, rs.status as stop_status, rs.completed_at
                          FROM route_stops rs
@@ -127,7 +124,6 @@ export const routeRepository = {
                 const status = isDone ? "completed" : "pending";
                 const completedAt = isDone ? new Date() : null;
 
-                // 1. Update route_stops table idempotently
                 const updateRes = await query(
                     `UPDATE route_stops
                      SET status = $1, completed_at = $2
@@ -136,14 +132,13 @@ export const routeRepository = {
                     [status, completedAt, targetRouteId, targetStopId]
                 );
 
-                // Also update the master stops table status for consistency
                 await query(
                     `UPDATE stops SET status = $1 WHERE id = $2`,
                     [status, targetStopId]
                 ).catch(() => {});
 
                 if (updateRes.rows.length === 0) {
-                    // If stop wasn't attached to route, try to find and attach
+
                     const checkStop = await query("SELECT id FROM stops WHERE id = $1", [targetStopId]).catch(() => ({ rows: [] }));
                     if (checkStop.rows.length > 0) {
                         await query(
@@ -155,10 +150,8 @@ export const routeRepository = {
                     }
                 }
 
-                // 2. Fetch full updated progress for this route
                 const progress = await this.getRouteProgress(targetRouteId);
 
-                // 3. If all stops completed, update overall route status to completed
                 if (progress.isCompleted) {
                     await query(
                         `UPDATE routes SET status = 'completed' WHERE id = $1`,
@@ -171,7 +164,6 @@ export const routeRepository = {
                     );
                 }
 
-                // Also keep in-memory store synchronized
                 store.updateRouteStopCompletion(targetRouteId, targetStopId, isDone);
 
                 return {
@@ -189,7 +181,6 @@ export const routeRepository = {
             }
         }
 
-        // Always update MemoryStore as resilient fallback
         return store.updateRouteStopCompletion(targetRouteId, targetStopId, isDone);
     },
 
@@ -201,7 +192,6 @@ export const routeRepository = {
                 client = await pool.connect();
                 await client.query("BEGIN");
 
-                // 1. Ensure/Insert depot record
                 const depotRes = await client.query(
                     `INSERT INTO depots (name, latitude, longitude, created_by)
                      VALUES ('Active Dispatch Depot', $1, $2, $3)
@@ -210,7 +200,6 @@ export const routeRepository = {
                 );
                 const depotId = depotRes.rows[0].id;
 
-                // 2. Insert route record
                 const naiveDist = benchmark?.naiveDistance || osrmDistance;
                 const savingsPct = benchmark?.savingsPercent || 0;
 
@@ -222,7 +211,6 @@ export const routeRepository = {
                 );
                 const routeId = routeRes.rows[0].id;
 
-                // 3. Upsert stops and populate route_stops with explicit sequence
                 const formattedStops = [];
                 for (let i = 0; i < stops.length; i++) {
                     const s = stops[i];
@@ -235,10 +223,9 @@ export const routeRepository = {
                         }
                     }
 
-                    // If not found by ID, look up by name or coordinates to reuse existing record
                     if (!stopId) {
                         const matchQuery = await client.query(
-                            `SELECT id FROM stops 
+                            `SELECT id FROM stops
                              WHERE name = $1 OR (ABS(latitude - $2) < 0.0001 AND ABS(longitude - $3) < 0.0001)
                              ORDER BY id ASC LIMIT 1`,
                             [s.name, s.position[0], s.position[1]]
@@ -248,7 +235,6 @@ export const routeRepository = {
                         }
                     }
 
-                    // If genuinely new, insert into stops
                     if (!stopId) {
                         const insertStop = await client.query(
                             `INSERT INTO stops (name, latitude, longitude, priority, created_by)
@@ -259,7 +245,6 @@ export const routeRepository = {
                         stopId = insertStop.rows[0].id;
                     }
 
-                    // Insert into route_stops (all new stops start as 'pending')
                     await client.query(
                         `INSERT INTO route_stops (route_id, stop_id, sequence, status, completed_at)
                          VALUES ($1, $2, $3, 'pending', NULL)
@@ -289,7 +274,6 @@ export const routeRepository = {
                     publishedAt: new Date().toLocaleString()
                 };
 
-                // Also update in-memory store for instantaneous socket emission
                 store.setPublishedRoute(routePayload);
                 return routePayload;
             } catch (err) {

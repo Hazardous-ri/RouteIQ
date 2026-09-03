@@ -1,11 +1,3 @@
-// ─── ManifestModal Component (Enterprise Delivery Manifest) ────────────────
-//
-// Displays a printable, interactive delivery route manifest table with:
-// 1. Direct CSV download
-// 2. One-click Copy to Clipboard
-// 3. Print / Save as PDF
-// ───────────────────────────────────────────────────────────────────────────
-
 function ManifestModal({
     isOpen,
     onClose,
@@ -68,8 +60,6 @@ function ManifestModal({
     return (
         <div className="fixed inset-0 z-[2000] bg-black/75 flex items-center justify-center p-4">
             <div className="bg-slate-900 border border-slate-700 rounded-lg w-full max-w-3xl max-h-[85vh] flex flex-col shadow-2xl text-slate-100 overflow-hidden">
-                
-                {/* Modal Header */}
                 <div className="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
                     <div>
                         <h2 className="text-sm font-mono font-bold text-slate-100 uppercase tracking-wider">
@@ -87,8 +77,6 @@ function ManifestModal({
                         ✕ Close
                     </button>
                 </div>
-
-                {/* Summary Metadata */}
                 <div className="px-5 py-2.5 bg-slate-950/60 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
                     {depot && (
                         <div className="text-slate-300">
@@ -102,8 +90,6 @@ function ManifestModal({
                         </div>
                     )}
                 </div>
-
-                {/* Table Content */}
                 <div className="p-5 overflow-y-auto flex-1">
                     <div className="border border-slate-800 rounded overflow-hidden">
                         <table className="w-full text-left text-xs font-mono">
@@ -151,8 +137,6 @@ function ManifestModal({
                         </table>
                     </div>
                 </div>
-
-                {/* Actions Footer */}
                 <div className="px-5 py-3 bg-slate-950 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex gap-2">
                         <button

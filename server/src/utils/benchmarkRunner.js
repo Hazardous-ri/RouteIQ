@@ -1,12 +1,11 @@
 import { performance } from "perf_hooks";
 
-// ─── Mathematical Geodesic Distance (Haversine Formula) ────────────────────
 function calculateDistance(coord1, coord2) {
     if (!coord1 || !coord2) return 0;
     const [lat1, lon1] = coord1;
     const [lat2, lon2] = coord2;
 
-    const R = 6371; // Earth's mean radius in kilometers
+    const R = 6371;
     const dLat = ((lat2 - lat1) * Math.PI) / 180;
     const dLon = ((lon2 - lon1) * Math.PI) / 180;
 
@@ -30,12 +29,11 @@ function calculateRouteDistance(depot, stops) {
         total += calculateDistance(current, stop.position);
         current = stop.position;
     }
-    // Return back to depot
+
     total += calculateDistance(current, depot);
     return total;
 }
 
-// ─── Self-Implemented Optimization Algorithms (Unchanged) ──────────────────
 function nearestNeighbor(stops, depot) {
     const visited = new Set();
     const route = [];
@@ -106,8 +104,6 @@ function twoOptWithSteps(route, depot) {
     return { bestRoute, bestDistance, swapCount };
 }
 
-// ─── Deterministic Seeded Pseudo-Random Generator (Mulberry32) ─────────────
-// Guaranteed 100% reproducible coordinates across all platforms and runs.
 function createMulberry32(seed) {
     let s = seed | 0;
     return function () {
@@ -122,7 +118,7 @@ function generateDeterministicDataset(size, depot = [28.6139, 77.2090], seed = 1
     const rng = createMulberry32(seed * 1000 + size);
     return Array.from({ length: size }, (_, i) => {
         const angle = rng() * Math.PI * 2;
-        const radius = 0.015 + rng() * 0.085; // ~1.5km to ~9.5km radius
+        const radius = 0.015 + rng() * 0.085;
         return {
             id: i + 1,
             name: `Stop #${i + 1}`,
@@ -135,7 +131,6 @@ function generateDeterministicDataset(size, depot = [28.6139, 77.2090], seed = 1
     });
 }
 
-// ─── Comprehensive Multi-Dataset Multi-Iteration Benchmark ─────────────────
 export function runReproducibleBenchmark({
     stopCounts = [5, 10, 20, 30, 50],
     datasetsPerStopCount = 10,
@@ -158,7 +153,6 @@ export function runReproducibleBenchmark({
     const aggregatedSummary = [];
     const allDetailedRuns = [];
 
-    // Warm-up V8 JIT compiler
     const warmupStops = generateDeterministicDataset(20, depot, 9999);
     for (let w = 0; w < 20; w++) {
         const r = nearestNeighbor(warmupStops, depot);
@@ -204,7 +198,6 @@ export function runReproducibleBenchmark({
             const avgTwoOptTime = totalTwoOptTime / timingIterations;
             const avgTotalTime = avgNnTime + avgTwoOptTime;
 
-            // Positive reduction percentage means distance was reduced / saved:
             const reductionPct = naiveDistance > 0
                 ? ((naiveDistance - singleTwoOptDistance) / naiveDistance) * 100
                 : 0;
@@ -239,7 +232,6 @@ export function runReproducibleBenchmark({
             );
         }
 
-        // Aggregate statistics across the 10 datasets for this stop count
         const reductions = sizeRuns.map(r => r.reductionPct);
         const avgReduction = reductions.reduce((a, b) => a + b, 0) / reductions.length;
         const minReduction = Math.min(...reductions);
@@ -275,7 +267,6 @@ export function runReproducibleBenchmark({
         console.log(`------------------------------------------------------------------------------------------------------------------------\n`);
     }
 
-    // ── Print Aggregate Table ──
     console.log("========================================================================================================================");
     console.log("📊 AGGREGATE PERFORMANCE SUMMARY (Averaged across 10 Datasets × 100 Timing Iterations per Stop Count)");
     console.log("========================================================================================================================");
@@ -308,7 +299,6 @@ export function runReproducibleBenchmark({
     return { aggregatedSummary, allDetailedRuns };
 }
 
-// If run directly via CLI
 if (process.argv[1]?.endsWith("benchmarkRunner.js")) {
     runReproducibleBenchmark({
         stopCounts: [5, 10, 20, 30, 50],

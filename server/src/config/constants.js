@@ -1,8 +1,6 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-// ─── Server Configuration Constants ───────────────────────────────────────
-
 export const PORT = process.env.PORT || 4000;
 export const DATABASE_URL = process.env.DATABASE_URL || null;
 export const JWT_SECRET = process.env.JWT_SECRET || "routeiq_super_secret_jwt_key_2026";
@@ -17,8 +15,7 @@ export const CORS_CONFIG = {
     credentials: true
 };
 
-// Default Initial Hub & Stops: 🇮🇳 Delhi NCR Logistics Network
-export const INITIAL_DEPOT = [28.6139, 77.2090]; // Connaught Place Central Hub, New Delhi
+export const INITIAL_DEPOT = [28.6139, 77.2090];
 
 export const INITIAL_STOPS = [
     { id: 401, name: "Karol Bagh Commercial Market", position: [28.6517, 77.1906], priority: "urgent" },

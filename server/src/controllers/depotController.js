@@ -1,7 +1,5 @@
 import depotRepository from "../db/repositories/depotRepository.js";
 
-// ─── Depot Controller ──────────────────────────────────────────────────────
-
 export const getDepot = async (req, res) => {
     try {
         const depot = await depotRepository.get();

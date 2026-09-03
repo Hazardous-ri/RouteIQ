@@ -1,4 +1,3 @@
-
 import { Outlet } from "react-router-dom";
 
 function AuthLayout() {
@@ -6,7 +5,6 @@ function AuthLayout() {
   return (
 
       <>
-          
 
           <Outlet />
 

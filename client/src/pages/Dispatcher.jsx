@@ -20,50 +20,41 @@ import {
 import { checkRouteDeviation } from "../utils/deviation";
 import { CITY_PRESETS } from "../data/cityPresets";
 
-// ─── Dispatcher Operations Control Tower (3-Column Architecture) ───────────
 function Dispatcher() {
-    // ── Form inputs ──────────────────────────────────────────────────────
+
     const [name, setName] = useState("");
     const [latitude, setLatitude] = useState("");
     const [longitude, setLongitude] = useState("");
     const [priority, setPriority] = useState("standard");
     const [isAddFormOpen, setIsAddFormOpen] = useState(false);
 
-    // ── Stops & Depot (Synced with Backend DB) ────────────────────────────
     const [stops, setStops] = useState(CITY_PRESETS[0].stops);
     const [depot, setDepot] = useState(CITY_PRESETS[0].depot);
     const [selectedCityId, setSelectedCityId] = useState("delhi");
 
-    // ── Modes / UI state ─────────────────────────────────────────────────
     const [isDepotMode, setIsDepotMode] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [selectedPosition, setSelectedPosition] = useState(null);
-    const [mobileTab, setMobileTab] = useState("map"); // "planning" | "map" | "inspector"
+    const [mobileTab, setMobileTab] = useState("map");
 
-    // ── Optimization & Algorithm state ───────────────────────────────────
     const [optimizedStops, setOptimizedStops] = useState([]);
     const [hasOptimized, setHasOptimized] = useState(false);
     const [isOptimizing, setIsOptimizing] = useState(false);
     const [benchmarkData, setBenchmarkData] = useState(null);
-    
-    // ── Visualizer & Modal state ──────────────────────────────────────────
+
     const [isVisualizerOpen, setIsVisualizerOpen] = useState(false);
     const [visualizerRoutePositions, setVisualizerRoutePositions] = useState(null);
     const [isManifestModalOpen, setIsManifestModalOpen] = useState(false);
 
-    // ── Road polyline state ───────────────────────────────────────────────
     const [osrmRoute, setOsrmRoute] = useState([]);
     const [osrmDistance, setOsrmDistance] = useState(0);
 
-    // ── Real-Time Driver Telemetry & WebSocket State ──────────────────────
     const [driverTelemetry, setDriverTelemetry] = useState(null);
     const [completedStopIds, setCompletedStopIds] = useState(new Set());
     const [deviationState, setDeviationState] = useState({ isDeviated: false, distanceMeters: 0 });
 
-    // ── Publish state ─────────────────────────────────────────────────────
     const [isPublished, setIsPublished] = useState(false);
 
-    // ── Fetch Initial Data from Backend Database ─────────────────────────
     useEffect(() => {
         async function loadInitialData() {
             try {
@@ -89,7 +80,6 @@ function Dispatcher() {
         loadInitialData();
     }, []);
 
-    // ── WebSocket Telemetry & Progress Listeners ───────────────────────────
     useEffect(() => {
         function handleDriverMoved(telemetry) {
             setDriverTelemetry(telemetry);
@@ -125,7 +115,6 @@ function Dispatcher() {
         };
     }, [osrmRoute]);
 
-    // ── resetRoute ───────────────────────────────────────────────────────
     function resetRoute() {
         setOptimizedStops([]);
         setHasOptimized(false);
@@ -138,7 +127,6 @@ function Dispatcher() {
         setDeviationState({ isDeviated: false, distanceMeters: 0 });
     }
 
-    // ── Indian City Preset Switcher (Saves to DB) ──────────────────────────
     async function handleSelectCityPreset(cityId) {
         setSelectedCityId(cityId);
         const preset = CITY_PRESETS.find((c) => c.id === cityId);
@@ -153,7 +141,6 @@ function Dispatcher() {
         }
     }
 
-    // ── Detect User Location (GPS) ─────────────────────────────────────────
     async function handleDetectMyLocation() {
         if (!navigator.geolocation) {
             alert("Geolocation is not supported by your browser.");
@@ -176,7 +163,6 @@ function Dispatcher() {
         );
     }
 
-    // ── Clear All Data ─────────────────────────────────────────────────────
     async function handleClearAll() {
         if (window.confirm("Clear all stops and reset depot?")) {
             setDepot(null);
@@ -187,7 +173,6 @@ function Dispatcher() {
         }
     }
 
-    // ── handleMapClick ───────────────────────────────────────────────────
     async function handleMapClick(e) {
         const { lat, lng } = e.latlng;
         if (isDepotMode) {
@@ -204,7 +189,6 @@ function Dispatcher() {
         }
     }
 
-    // ── handleAddStop (Direct DB Persistence) ─────────────────────────────
     async function handleAddStop() {
         if (editingId === null) {
             const newStopPayload = {
@@ -252,26 +236,25 @@ function Dispatcher() {
         setIsAddFormOpen(false);
     }
 
-    // ── executeOptimization (Matrix-Driven Road Network NN + 2-Opt) ─────────
     const executeOptimization = useCallback(async (stopsToOptimize, startPoint) => {
         if (!startPoint || stopsToOptimize.length === 0) return;
 
         setIsOptimizing(true);
         setIsVisualizerOpen(false);
         setVisualizerRoutePositions(null);
-        
+
         try {
             const roadResult = await optimizeRouteWithRoadNetwork(stopsToOptimize, startPoint);
-            
+
             setBenchmarkData(roadResult.benchmark);
             setOptimizedStops(roadResult.orderedStops);
             setOsrmRoute(roadResult.routePositions);
             setOsrmDistance(roadResult.distance);
-            
+
             setHasOptimized(true);
             setIsPublished(false);
             setDeviationState({ isDeviated: false, distanceMeters: 0 });
-            
+
         } catch(err) {
             console.warn("Road network optimization fallback to synchronous solver:", err);
             const benchmark = optimizeRouteWithBenchmark(stopsToOptimize, startPoint);
@@ -299,7 +282,6 @@ function Dispatcher() {
         await executeOptimization(stops, depot);
     }
 
-    // ── One-Click Re-Optimization from Live Driver Location ────────────────
     async function handleReoptimizeFromDriver() {
         if (!driverTelemetry?.position) {
             alert("No live driver position available for re-routing.");
@@ -365,7 +347,6 @@ function Dispatcher() {
     return (
         <div className="flex flex-col h-[calc(100vh-80px)] overflow-hidden bg-slate-950 text-slate-100 font-sans">
 
-            {/* ── MOBILE / TABLET TAB CONTROLS (< lg screen) ───────── */}
             <div className="lg:hidden flex bg-slate-900 border-b border-slate-800 p-1.5 gap-1.5 flex-shrink-0 z-20">
                 <button
                     onClick={() => setMobileTab("planning")}
@@ -393,17 +374,12 @@ function Dispatcher() {
                 </button>
             </div>
 
-            {/* ── 3-COLUMN DESKTOP CONTROL TOWER LAYOUT ────────────── */}
             <div className="flex-1 flex flex-row overflow-hidden min-h-0">
 
-                {/* ══════════════════════════════════════════════════════
-                    LEFT COLUMN: ROUTE PLANNING & STOPS QUEUE
-                    ══════════════════════════════════════════════════════ */}
                 <aside className={`w-full lg:w-[330px] xl:w-[350px] flex flex-col bg-slate-900 border-r border-slate-800 overflow-y-auto flex-shrink-0 ${
                     mobileTab === "planning" ? "flex" : "hidden lg:flex"
                 }`}>
 
-                    {/* Left Header */}
                     <div className="px-3.5 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-200 uppercase tracking-wider font-mono">
                             Route Planning
@@ -429,7 +405,6 @@ function Dispatcher() {
 
                     <div className="p-3 space-y-3 flex-1">
 
-                        {/* Zone Presets & Depot Hub */}
                         <div className="bg-slate-950 p-2.5 rounded border border-slate-800 space-y-2">
                             <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block">
                                 Zone Presets
@@ -470,7 +445,6 @@ function Dispatcher() {
                             </div>
                         </div>
 
-                        {/* Primary Optimize CTA Toolbar */}
                         <div className="space-y-1.5">
                             <button
                                 onClick={handleOptimize}
@@ -518,7 +492,6 @@ function Dispatcher() {
                             </div>
                         </div>
 
-                        {/* Collapsible Stop Creator Form */}
                         {isAddFormOpen && (
                             <AddStopForm
                                 name={name}
@@ -535,7 +508,6 @@ function Dispatcher() {
                             />
                         )}
 
-                        {/* Stop Queue List */}
                         <StopList
                             stops={stops}
                             onEdit={handleEditStop}
@@ -548,14 +520,10 @@ function Dispatcher() {
 
                 </aside>
 
-                {/* ══════════════════════════════════════════════════════
-                    CENTER COLUMN: PRIMARY GIS MAP VIEW (~55-60% WIDTH)
-                    ══════════════════════════════════════════════════════ */}
                 <main className={`flex-1 flex flex-col relative min-w-0 h-full overflow-hidden ${
                     mobileTab === "map" ? "flex" : "hidden lg:flex"
                 }`}>
 
-                    {/* Live Deviation Alert Banner */}
                     {deviationState.isDeviated && (
                         <div className="absolute top-3 left-3 right-3 z-[1000] bg-slate-900 border border-red-500 rounded p-2 shadow-xl flex items-center justify-between gap-2 text-xs text-slate-100 font-mono">
                             <div className="flex items-center gap-1.5 truncate">
@@ -572,7 +540,6 @@ function Dispatcher() {
                         </div>
                     )}
 
-                    {/* Leaflet Map Canvas */}
                     <MapView
                         stops={hasOptimized ? optimizedStops : stops}
                         depot={depot}
@@ -588,14 +555,10 @@ function Dispatcher() {
 
                 </main>
 
-                {/* ══════════════════════════════════════════════════════
-                    RIGHT COLUMN: ROUTE SUMMARY, BENCHMARK & EXECUTION
-                    ══════════════════════════════════════════════════════ */}
                 <aside className={`w-full lg:w-[330px] xl:w-[350px] flex flex-col bg-slate-900 border-l border-slate-800 overflow-y-auto flex-shrink-0 ${
                     mobileTab === "inspector" ? "flex" : "hidden lg:flex"
                 }`}>
 
-                    {/* Right Header */}
                     <div className="px-3.5 py-2.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-200 uppercase tracking-wider font-mono">
                             Route Analytics & Execution
@@ -607,7 +570,6 @@ function Dispatcher() {
 
                     <div className="p-3 space-y-3 flex-1">
 
-                        {/* Dispatch & Telemetry Status */}
                         <div className="bg-slate-950 p-2.5 rounded border border-slate-800 space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
@@ -653,7 +615,6 @@ function Dispatcher() {
                             </div>
                         </div>
 
-                        {/* Route Summary KPI Card */}
                         {hasOptimized ? (
                             <RouteSummary
                                 stops={hasOptimized ? optimizedStops : stops}
@@ -669,7 +630,6 @@ function Dispatcher() {
                             </div>
                         )}
 
-                        {/* Algorithm Comparison & Analytics */}
                         {hasOptimized && benchmarkData && (
                             <AlgorithmBenchmark
                                 benchmarkData={benchmarkData}
@@ -677,7 +637,6 @@ function Dispatcher() {
                             />
                         )}
 
-                        {/* Sequenced Itinerary List */}
                         {hasOptimized && optimizedStops.length > 0 && (
                             <div className="bg-slate-950 p-2.5 rounded border border-slate-800 space-y-2">
                                 <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 uppercase tracking-wider">
@@ -712,7 +671,6 @@ function Dispatcher() {
 
             </div>
 
-            {/* ── 2-OPT STEP VISUALIZER MODAL ─────────────────────────────── */}
             <AlgorithmVisualizer
                 isOpen={isVisualizerOpen}
                 onClose={handleCloseVisualizer}
@@ -721,7 +679,6 @@ function Dispatcher() {
                 onSelectStep={handleVisualizerStepSelect}
             />
 
-            {/* ── DELIVERY MANIFEST MODAL ───────────────────────────────── */}
             <ManifestModal
                 isOpen={isManifestModalOpen}
                 onClose={() => setIsManifestModalOpen(false)}

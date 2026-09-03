@@ -1,15 +1,3 @@
--- ─── RouteIQ Database Schema (PostgreSQL) ──────────────────────────────────
---
--- Entities:
---   1. users: Dispatchers and Drivers with secure authentication roles
---   2. depots: Starting and returning hubs for delivery routes
---   3. stops: Individual delivery locations with coordinates and priority
---   4. routes: Published delivery tours with optimization metadata
---   5. route_stops: Ordered stop sequence per route with delivery progress
---   6. telemetry_events: Live GPS location breadcrumbs for audit and replay
--- ───────────────────────────────────────────────────────────────────────────
-
--- 1. Users Table
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -19,7 +7,6 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- 2. Depots Table
 CREATE TABLE IF NOT EXISTS depots (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL DEFAULT 'Manhattan Central Hub',
@@ -29,7 +16,6 @@ CREATE TABLE IF NOT EXISTS depots (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- 3. Stops Table
 CREATE TABLE IF NOT EXISTS stops (
     id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
@@ -41,7 +27,6 @@ CREATE TABLE IF NOT EXISTS stops (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- 4. Routes Table
 CREATE TABLE IF NOT EXISTS routes (
     id SERIAL PRIMARY KEY,
     depot_id INT REFERENCES depots(id) ON DELETE SET NULL,
@@ -56,7 +41,6 @@ CREATE TABLE IF NOT EXISTS routes (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- 5. Route Stops Join Table (preserves sequence and completion)
 CREATE TABLE IF NOT EXISTS route_stops (
     id SERIAL PRIMARY KEY,
     route_id INT REFERENCES routes(id) ON DELETE CASCADE,
@@ -69,7 +53,6 @@ CREATE TABLE IF NOT EXISTS route_stops (
     CONSTRAINT unique_route_sequence UNIQUE (route_id, sequence)
 );
 
--- 6. Telemetry Events (Rolling Breadcrumbs)
 CREATE TABLE IF NOT EXISTS telemetry_events (
     id SERIAL PRIMARY KEY,
     route_id INT REFERENCES routes(id) ON DELETE CASCADE,
@@ -82,7 +65,6 @@ CREATE TABLE IF NOT EXISTS telemetry_events (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- ─── Indexes for High-Performance Queries ──────────────────────────────────
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_stops_created_by ON stops(created_by);
 CREATE INDEX IF NOT EXISTS idx_routes_status ON routes(status);

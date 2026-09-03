@@ -17,7 +17,6 @@ describe("Logistics CRUD & Route Management API Tests", () => {
                 port = server.address().port;
                 baseUrl = `http://127.0.0.1:${port}/api`;
 
-                // Log in as pre-seeded dispatcher
                 const loginRes = await fetch(`${baseUrl}/auth/login`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -103,7 +102,7 @@ describe("Logistics CRUD & Route Management API Tests", () => {
     });
 
     test("DELETE /api/stops/:id should remove a stop", async () => {
-        // First create a stop
+
         const createRes = await fetch(`${baseUrl}/stops`, {
             method: "POST",
             headers: {
@@ -117,7 +116,6 @@ describe("Logistics CRUD & Route Management API Tests", () => {
         });
         const created = await createRes.json();
 
-        // Delete it
         const deleteRes = await fetch(`${baseUrl}/stops/${created.id}`, {
             method: "DELETE",
             headers: {

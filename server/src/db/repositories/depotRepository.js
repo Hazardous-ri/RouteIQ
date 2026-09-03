@@ -1,8 +1,6 @@
 import { query, isDbConnected } from "../connection.js";
 import { store } from "../../models/store.js";
 
-// ─── Depot Repository (Unified Database + In-Memory Access) ────────────────
-
 export const depotRepository = {
     async get() {
         if (isDbConnected()) {

@@ -21,7 +21,6 @@ export function AuthProvider({ children }) {
         localStorage.removeItem("routeiq_user");
     }, []);
 
-    // ── Verify session on initial app mount ──────────────────────────────────
     useEffect(() => {
         let isMounted = true;
 
@@ -51,7 +50,7 @@ export function AuthProvider({ children }) {
                     }
                     return;
                 } else if (res.status === 401 || res.status === 403) {
-                    // Token expired or invalid
+
                     if (isMounted) {
                         logout();
                         setIsLoading(false);
@@ -135,7 +134,6 @@ export function AuthProvider({ children }) {
     );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
     const context = useContext(AuthContext);
     if (!context) {

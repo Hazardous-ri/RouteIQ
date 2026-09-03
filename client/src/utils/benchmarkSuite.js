@@ -1,6 +1,5 @@
 import { optimizeRouteWithBenchmark } from "./optimizeRoute";
 
-// ─── Deterministic Pseudo-Random Generator (Mulberry32) ───────────────────
 function createMulberry32(seed) {
     let s = seed | 0;
     return function () {
@@ -15,7 +14,7 @@ function generateDeterministicStops(size, depot = [28.6139, 77.2090], seed = 100
     const rng = createMulberry32(seed * 1000 + size);
     return Array.from({ length: size }, (_, i) => {
         const angle = rng() * Math.PI * 2;
-        const radius = 0.015 + rng() * 0.085; // ~1.5km to ~9.5km radius
+        const radius = 0.015 + rng() * 0.085;
         return {
             id: i + 1,
             name: `Stop #${i + 1}`,
@@ -28,9 +27,8 @@ function generateDeterministicStops(size, depot = [28.6139, 77.2090], seed = 100
     });
 }
 
-// ─── Automated Multi-Dataset Benchmark Suite for Frontend ──────────────────
 export function runBenchmarkSuite(iterations = 20, datasetsPerSize = 5) {
-    const depot = [28.6139, 77.2090]; // Delhi NCR Logistics Hub
+    const depot = [28.6139, 77.2090];
     const testBatchSizes = [5, 10, 20, 30, 50];
 
     const results = testBatchSizes.map((size) => {
@@ -70,7 +68,6 @@ export function runBenchmarkSuite(iterations = 20, datasetsPerSize = 5) {
         const avgTwoOptDist = Math.round((cumulativeTwoOptDist / datasetsPerSize) * 100) / 100;
         const avgSwaps = Math.round(cumulativeSwaps / datasetsPerSize);
 
-        // Distance reduction percentage (Positive means distance was saved):
         const savingsPercent = avgNaiveDist > 0
             ? Math.round(((avgNaiveDist - avgTwoOptDist) / avgNaiveDist) * 1000) / 10
             : 0;

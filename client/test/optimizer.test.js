@@ -80,7 +80,7 @@ describe("TSP Optimization Engine (Nearest-Neighbor & 2-Opt)", () => {
         ];
 
         const nnRoute = nearestNeighbor(stops, depot);
-        expect(nnRoute[0].id).toBe(2); // Urgent stop must be visited first
+        expect(nnRoute[0].id).toBe(2);
     });
 
     it("should optimize correctly when given an explicit distance matrix", () => {

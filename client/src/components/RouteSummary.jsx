@@ -1,10 +1,3 @@
-// ─── RouteSummary Component (Compact Operational KPI Summary) ──────────────
-//
-// WHAT IT DOES:
-//   Displays the active sequenced route metrics: Distance, Stop Count,
-//   Estimated Driving Time, and Optimization Reduction.
-// ───────────────────────────────────────────────────────────────────────────
-
 function RouteSummary({
     depot = null,
     stops = [],
@@ -21,7 +14,6 @@ function RouteSummary({
         return null;
     }
 
-    // Estimate driving duration at ~30 km/h urban fleet average
     const durationMin = Math.round(distanceKm * 2);
     const durationFormatted = durationMin > 60
         ? `${Math.floor(durationMin / 60)}h ${durationMin % 60}m`
@@ -31,7 +23,7 @@ function RouteSummary({
 
     return (
         <div className="bg-slate-900 border border-slate-800 rounded p-3 space-y-2.5">
-            {/* Header */}
+
             <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
                 <span className="text-[11px] font-mono font-bold text-slate-300 uppercase tracking-wider">
                     Route Summary
@@ -41,10 +33,8 @@ function RouteSummary({
                 </span>
             </div>
 
-            {/* 4-Metric Operational Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-                
-                {/* Distance */}
+
                 <div className="bg-slate-950 p-2 rounded border border-slate-800">
                     <span className="block text-[10px] font-mono text-slate-400 uppercase">Distance</span>
                     <span className="text-xs font-mono font-bold text-slate-100 mt-0.5 block">
@@ -52,7 +42,6 @@ function RouteSummary({
                     </span>
                 </div>
 
-                {/* Stops */}
                 <div className="bg-slate-950 p-2 rounded border border-slate-800">
                     <span className="block text-[10px] font-mono text-slate-400 uppercase">Stops</span>
                     <span className="text-xs font-mono font-bold text-slate-100 mt-0.5 block">
@@ -60,7 +49,6 @@ function RouteSummary({
                     </span>
                 </div>
 
-                {/* Drive Time */}
                 <div className="bg-slate-950 p-2 rounded border border-slate-800">
                     <span className="block text-[10px] font-mono text-slate-400 uppercase">Est. Time</span>
                     <span className="text-xs font-mono font-bold text-slate-100 mt-0.5 block">
@@ -68,7 +56,6 @@ function RouteSummary({
                     </span>
                 </div>
 
-                {/* Savings */}
                 <div className="bg-slate-950 p-2 rounded border border-slate-800">
                     <span className="block text-[10px] font-mono text-slate-400 uppercase">Saved</span>
                     <span className="text-xs font-mono font-bold text-emerald-400 mt-0.5 block">
@@ -78,7 +65,6 @@ function RouteSummary({
 
             </div>
 
-            {/* Depot & Hub metadata */}
             <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-0.5">
                 <span>Hub Depot: <strong className="text-slate-200">{depot[0].toFixed(4)}, {depot[1].toFixed(4)}</strong></span>
                 <span>OSRM Road Matrix</span>

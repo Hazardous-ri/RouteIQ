@@ -10,7 +10,6 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 
-// ─── Custom Depot Icon (Clean Industrial Pin) ──────────────────────────────
 const depotIcon = L.divIcon({
     html: `
         <div style="
@@ -32,9 +31,6 @@ const depotIcon = L.divIcon({
     iconAnchor: [16, 32],
 });
 
-
-
-// ─── Selected Coordinate Icon (Pending Location Drop) ──────────────────────
 const selectedIcon = L.divIcon({
     html: `
         <div style="
@@ -51,7 +47,6 @@ const selectedIcon = L.divIcon({
     iconAnchor: [9, 9]
 });
 
-// ─── Priority-Aware Stop Icon (Clean Numbered Operational Badge) ───────────
 const createStopIcon = (index, priority = "standard", isCompleted = false) => {
     if (isCompleted) {
         return L.divIcon({
@@ -110,7 +105,6 @@ const createStopIcon = (index, priority = "standard", isCompleted = false) => {
     });
 };
 
-// ─── Live Driver Vehicle Icon (Clean Fleet Directional Indicator) ───────────
 const createDriverIcon = (heading = 0, isDeviated = false) => L.divIcon({
     html: `
         <div style="
@@ -143,7 +137,6 @@ const createDriverIcon = (heading = 0, isDeviated = false) => L.divIcon({
     iconAnchor: [19, 19]
 });
 
-// ─── AutoBoundsFitter ───────────────────────────────────────────────────────
 function AutoBoundsFitter({ stops, depot }) {
     const map = useMap();
     const prevCountRef = useRef(0);
@@ -172,7 +165,6 @@ function AutoBoundsFitter({ stops, depot }) {
     return null;
 }
 
-// ─── MapCenterer ────────────────────────────────────────────────────────────
 function MapCenterer({ position }) {
     const map = useMap();
 
@@ -187,7 +179,6 @@ function MapCenterer({ position }) {
     return null;
 }
 
-// ─── MapClickHandler ────────────────────────────────────────────────────────
 function MapClickHandler({ onMapClick }) {
     useMapEvents({
         click: onMapClick
@@ -196,11 +187,10 @@ function MapClickHandler({ onMapClick }) {
     return null;
 }
 
-// ─── MapView Component ──────────────────────────────────────────────────────
 function MapView({
     stops = [],
     depot = null,
-    // eslint-disable-next-line no-unused-vars
+
     isDepotMode = false,
     onMapClick = () => {},
     selectedPosition = null,
@@ -211,10 +201,9 @@ function MapView({
     isDeviated = false,
     completedStopIds = new Set()
 }) {
-    // Dynamic initial center computed from depot, first stop, or New Delhi India default
+
     const initialCenter = depot || (stops.length > 0 ? stops[0].position : [28.6139, 77.2090]);
 
-    // Choose roadRoutePositions if provided, otherwise fallback to routePositions
     const activePolyline = (roadRoutePositions && roadRoutePositions.length > 1)
         ? roadRoutePositions
         : routePositions;
@@ -235,10 +224,8 @@ function MapView({
                 attribution="&copy; OpenStreetMap contributors"
             />
 
-            {/* ── Auto-fit bounds around all markers ── */}
             <AutoBoundsFitter stops={stops} depot={depot} />
 
-            {/* ── Depot marker ── */}
             {depot && (
                 <Marker position={depot} icon={depotIcon}>
                     <Popup>
@@ -254,7 +241,6 @@ function MapView({
                 </Marker>
             )}
 
-            {/* ── Delivery stop markers ── */}
             {stops.map((stop, idx) => {
                 const isStopDone = completedStopIds && (
                     completedStopIds.has(stop.id) ||
@@ -286,7 +272,6 @@ function MapView({
                 );
             })}
 
-            {/* ── "Pending" selected location marker ── */}
             {selectedPosition && (
                 <Marker position={selectedPosition} icon={selectedIcon}>
                     <Popup>
@@ -295,13 +280,12 @@ function MapView({
                 </Marker>
             )}
 
-            {/* ── Road-Network Driving Route Polyline (Following Actual Roads) ── */}
             {activePolyline && activePolyline.length > 1 && (
                 <Polyline
                     positions={activePolyline}
-                    pathOptions={{ 
+                    pathOptions={{
                         color: "#2563eb",
-                        weight: 4.5, 
+                        weight: 4.5,
                         opacity: 0.9,
                         lineCap: "round",
                         lineJoin: "round"
@@ -309,7 +293,6 @@ function MapView({
                 />
             )}
 
-            {/* ── Live Moving Driver Vehicle Marker ── */}
             {driverPosition && Array.isArray(driverPosition) && driverPosition.length === 2 && (
                 <Marker
                     position={driverPosition}
@@ -330,10 +313,8 @@ function MapView({
                 </Marker>
             )}
 
-            {/* ── Map click handler ── */}
             <MapClickHandler onMapClick={onMapClick} />
 
-            {/* ── Smooth center animation ── */}
             <MapCenterer position={selectedPosition} />
 
         </MapContainer>

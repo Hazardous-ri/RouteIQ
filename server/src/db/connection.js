@@ -7,12 +7,6 @@ import { DATABASE_URL } from "../config/constants.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// ─── PostgreSQL Connection Pool ────────────────────────────────────────────
-//
-// Manages database connection pool, automatic schema migration, and fallback
-// detection when DATABASE_URL is configured.
-// ───────────────────────────────────────────────────────────────────────────
-
 const { Pool } = pg;
 
 let pool = null;
@@ -46,12 +40,11 @@ export async function initDb() {
             const schemaSql = fs.readFileSync(schemaPath, "utf-8");
             await client.query(schemaSql);
 
-            // Migration: Ensure routes_status_check includes 'published'
             await client.query(`
                 DO $$
                 BEGIN
                     ALTER TABLE routes DROP CONSTRAINT IF EXISTS routes_status_check;
-                    ALTER TABLE routes ADD CONSTRAINT routes_status_check 
+                    ALTER TABLE routes ADD CONSTRAINT routes_status_check
                         CHECK (status IN ('draft', 'published', 'optimized', 'assigned', 'in_progress', 'completed'));
                 EXCEPTION
                     WHEN others THEN NULL;

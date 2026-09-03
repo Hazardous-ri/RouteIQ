@@ -1,21 +1,9 @@
-// ─── Indian Metropolitan City Presets for RouteIQ ───────────────────────────
-//
-// Curated logistics hubs across major Indian commercial & tech capitals:
-// 1. Delhi NCR (National Capital Region)
-// 2. Bengaluru (Silicon Valley of India)
-// 3. Mumbai (Financial Capital)
-// 4. Hyderabad (Cyberabad Tech Corridor)
-// 5. Pune (Automotive & IT Hub)
-// 6. Chennai (Manufacturing & SaaS Capital)
-// 7. Kolkata (Eastern Logistics Hub)
-// ───────────────────────────────────────────────────────────────────────────
-
 export const CITY_PRESETS = [
     {
         id: "delhi",
         name: "🏛️ Delhi NCR",
         state: "Delhi & NCR",
-        depot: [28.6139, 77.2090], // Connaught Place Central Logistics Hub
+        depot: [28.6139, 77.2090],
         stops: [
             { id: 401, name: "Karol Bagh Commercial Market", position: [28.6517, 77.1906], priority: "urgent" },
             { id: 402, name: "Lajpat Nagar Central Market", position: [28.5677, 77.2433], priority: "standard" },
@@ -30,7 +18,7 @@ export const CITY_PRESETS = [
         id: "bengaluru",
         name: "💻 Bengaluru",
         state: "Karnataka",
-        depot: [12.9716, 77.5946], // MG Road Central Dispatch Hub
+        depot: [12.9716, 77.5946],
         stops: [
             { id: 501, name: "Indiranagar 100ft Road Delivery Point", position: [12.9784, 77.6408], priority: "urgent" },
             { id: 502, name: "Koramangala 4th Block Retail Hub", position: [12.9352, 77.6245], priority: "standard" },
@@ -44,7 +32,7 @@ export const CITY_PRESETS = [
         id: "mumbai",
         name: "🌊 Mumbai",
         state: "Maharashtra",
-        depot: [19.0657, 72.8687], // BKC (Bandra Kurla Complex) Central Logistics
+        depot: [19.0657, 72.8687],
         stops: [
             { id: 101, name: "Nariman Point Business District", position: [18.9256, 72.8242], priority: "urgent" },
             { id: 102, name: "Lower Parel High Street Phoenix", position: [18.9953, 72.8290], priority: "urgent" },
@@ -58,7 +46,7 @@ export const CITY_PRESETS = [
         id: "hyderabad",
         name: "💎 Hyderabad",
         state: "Telangana",
-        depot: [17.4483, 78.3915], // HITEC City Cyber Towers Hub
+        depot: [17.4483, 78.3915],
         stops: [
             { id: 201, name: "Gachibowli Financial District", position: [17.4168, 78.3428], priority: "urgent" },
             { id: 202, name: "Banjara Hills Road No. 12", position: [17.4156, 78.4350], priority: "standard" },
@@ -71,7 +59,7 @@ export const CITY_PRESETS = [
         id: "pune",
         name: "🏰 Pune",
         state: "Maharashtra",
-        depot: [18.5204, 73.8567], // Shivajinagar Central Dispatch
+        depot: [18.5204, 73.8567],
         stops: [
             { id: 301, name: "Hinjewadi IT Park Phase 1", position: [18.5913, 73.7389], priority: "urgent" },
             { id: 302, name: "Viman Nagar Commercial Center", position: [18.5679, 73.9143], priority: "standard" },
@@ -84,7 +72,7 @@ export const CITY_PRESETS = [
         id: "chennai",
         name: "🏖️ Chennai",
         state: "Tamil Nadu",
-        depot: [13.0418, 80.2341], // T. Nagar Panagal Park Hub
+        depot: [13.0418, 80.2341],
         stops: [
             { id: 701, name: "OMR IT Corridor Thoraipakkam", position: [12.9430, 80.2370], priority: "urgent" },
             { id: 702, name: "Guindy Industrial Estate", position: [13.0067, 80.2026], priority: "standard" },
@@ -97,7 +85,7 @@ export const CITY_PRESETS = [
         id: "kolkata",
         name: "🚋 Kolkata",
         state: "West Bengal",
-        depot: [22.5535, 88.3518], // Park Street Central Hub
+        depot: [22.5535, 88.3518],
         stops: [
             { id: 801, name: "Salt Lake Sector V Tech City", position: [22.5735, 88.4331], priority: "urgent" },
             { id: 802, name: "New Town Action Area 1", position: [22.5850, 88.4735], priority: "standard" },

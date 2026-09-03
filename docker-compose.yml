@@ -1,7 +1,6 @@
 version: "3.8"
 
 services:
-  # 1. PostgreSQL Database
   postgres:
     image: postgres:16-alpine
     container_name: routeiq-postgres
@@ -21,7 +20,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # 2. Node.js API & WebSocket Server
   api:
     build:
       context: ./server
@@ -42,7 +40,6 @@ services:
     ports:
       - "4000:4000"
 
-  # 3. React Frontend Client
   client:
     build:
       context: ./client

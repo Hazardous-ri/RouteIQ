@@ -1,9 +1,6 @@
 import bcrypt from "bcryptjs";
 import { query, isDbConnected } from "../connection.js";
 
-// ─── User Repository (Unified PostgreSQL + In-Memory Access) ───────────────
-
-// Pre-seeded demo accounts (password: "password123")
 const DEMO_PASSWORD_HASH = bcrypt.hashSync("password123", 10);
 
 const memoryUsers = [

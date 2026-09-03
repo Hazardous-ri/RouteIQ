@@ -4,7 +4,7 @@
   :root {
     color-scheme: dark;
   }
-  
+
   body {
     background-color: #0f172a;
     color: #f8fafc;
@@ -13,13 +13,11 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Crisp tabular figures for numbers, coordinates, timers */
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 }
 
-/* Custom enterprise slim scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -38,7 +36,6 @@
   background: #475569;
 }
 
-/* Leaflet map container resets */
 .leaflet-container {
   font-family: inherit;
 }

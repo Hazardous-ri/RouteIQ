@@ -21,7 +21,6 @@ describe("Driver Delivery Progress Persistence & RBAC API Tests", () => {
                 port = server.address().port;
                 baseUrl = `http://127.0.0.1:${port}/api`;
 
-                // Log in as dispatcher
                 const dispLogin = await fetch(`${baseUrl}/auth/login`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -33,7 +32,6 @@ describe("Driver Delivery Progress Persistence & RBAC API Tests", () => {
                 const dispData = await dispLogin.json();
                 dispatcherToken = dispData.token;
 
-                // Log in as driver
                 const drvLogin = await fetch(`${baseUrl}/auth/login`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -170,7 +168,6 @@ describe("Driver Delivery Progress Persistence & RBAC API Tests", () => {
         assert.equal(data.completedCount, 2);
         assert.equal(data.isCompleted, true);
 
-        // Verify GET /published
         const pubRes = await fetch(`${baseUrl}/routes/published`);
         const pubData = await pubRes.json();
         assert.equal(pubData.isCompleted, true);

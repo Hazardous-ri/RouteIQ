@@ -43,8 +43,7 @@ function Login() {
     return (
         <div className="min-h-[calc(100vh-140px)] flex items-center justify-center p-4">
             <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded p-6 shadow-2xl space-y-5">
-                
-                {/* Header */}
+
                 <div className="space-y-1">
                     <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded bg-blue-600 flex items-center justify-center text-white font-bold text-xs">
@@ -62,17 +61,14 @@ function Login() {
                     </p>
                 </div>
 
-                {/* Error Banner */}
                 {error && (
                     <div className="bg-red-950/60 border border-red-800 text-red-300 text-xs px-3 py-2 rounded font-mono">
                         {error}
                     </div>
                 )}
 
-                {/* Form */}
                 <form onSubmit={handleSubmit} className="space-y-3.5">
-                    
-                    {/* Email */}
+
                     <div>
                         <label className="block text-xs font-medium text-slate-300 mb-1">
                             Email Address
@@ -87,7 +83,6 @@ function Login() {
                         />
                     </div>
 
-                    {/* Password */}
                     <div>
                         <label className="block text-xs font-medium text-slate-300 mb-1">
                             Password
@@ -102,7 +97,6 @@ function Login() {
                         />
                     </div>
 
-                    {/* Submit */}
                     <button
                         type="submit"
                         disabled={isSubmitting}
@@ -113,7 +107,6 @@ function Login() {
 
                 </form>
 
-                {/* Demo Accounts Quick Sign-In */}
                 <div className="pt-3 border-t border-slate-800 space-y-2">
                     <p className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider text-center">
                         Quick Demo Sign-In
@@ -136,7 +129,6 @@ function Login() {
                     </div>
                 </div>
 
-                {/* Footer Link */}
                 <div className="text-center pt-2 border-t border-slate-800 text-xs text-slate-400">
                     Need an account?{" "}
                     <Link to="/register" className="text-blue-400 hover:text-blue-300 font-medium">

@@ -1,12 +1,5 @@
 import { useState, useEffect } from "react";
 
-// ─── AlgorithmVisualizer Component (Enterprise Modal Dialog) ────────────────
-//
-// WHAT IT DOES:
-//   An interactive playback controller that lets dispatchers step through each
-//   2-Opt improvement step in sequence.
-// ───────────────────────────────────────────────────────────────────────────
-
 function AlgorithmVisualizer({ isOpen = false, steps = [], onClose, onSelectStep }) {
     const [currentStepIndex, setCurrentStepIndex] = useState(0);
     const [isPlaying, setIsPlaying] = useState(false);
@@ -14,14 +7,12 @@ function AlgorithmVisualizer({ isOpen = false, steps = [], onClose, onSelectStep
     const totalSteps = steps.length;
     const currentStep = steps[currentStepIndex] || steps[0];
 
-    // Whenever currentStepIndex changes, notify parent to update map polyline
     useEffect(() => {
         if (currentStep && onSelectStep) {
             onSelectStep(currentStep);
         }
     }, [currentStepIndex, currentStep, onSelectStep]);
 
-    // Auto-play effect
     useEffect(() => {
         if (!isPlaying || totalSteps === 0) return;
 
@@ -67,8 +58,7 @@ function AlgorithmVisualizer({ isOpen = false, steps = [], onClose, onSelectStep
     return (
         <div className="fixed inset-0 z-[2000] bg-black/70 flex items-center justify-center p-4">
             <div className="bg-slate-900 border border-slate-700 rounded-lg w-full max-w-lg shadow-2xl p-4 space-y-3.5 text-slate-100">
-                
-                {/* Modal Header */}
+
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
                     <div>
                         <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-100">
@@ -88,7 +78,6 @@ function AlgorithmVisualizer({ isOpen = false, steps = [], onClose, onSelectStep
                     </button>
                 </div>
 
-                {/* Step Info Box */}
                 <div className="bg-slate-950 p-3 rounded border border-slate-800 space-y-1">
                     <div className="flex items-center justify-between text-xs font-mono">
                         <span className="font-semibold text-blue-400">
@@ -103,7 +92,6 @@ function AlgorithmVisualizer({ isOpen = false, steps = [], onClose, onSelectStep
                     </p>
                 </div>
 
-                {/* Scrub Progress Bar */}
                 <div className="space-y-1">
                     <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
                         <div
@@ -117,7 +105,6 @@ function AlgorithmVisualizer({ isOpen = false, steps = [], onClose, onSelectStep
                     </div>
                 </div>
 
-                {/* Controls Toolbar */}
                 <div className="flex items-center justify-between pt-1 border-t border-slate-800">
                     <button
                         onClick={handleReset}

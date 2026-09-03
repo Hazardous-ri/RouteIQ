@@ -5,16 +5,14 @@ import { fetchPublishedRoute, fetchRouteProgress, completeDriverStop } from "../
 import { getDrivingRoute } from "../services/osrm";
 import calculateDistance from "../utils/distance";
 
-// ─── Driver Console Page (Mobile-First Operational Telematics) ─────────────
 const EMPTY_ARRAY = [];
 
 function Driver() {
-    // ── Published Route State ──────────────────────────────────────────────
+
     const [publishedRoute, setPublishedRoute] = useState(null);
     const [isLoadingRoute, setIsLoadingRoute] = useState(true);
     const [apiError, setApiError] = useState(null);
 
-    // ── Driver Progress (Persisted from Backend PostgreSQL) ─────────────────
     const [completedIds, setCompletedIds] = useState(() => new Set());
     const inFlightCompletionsRef = useRef(new Set());
 
@@ -23,20 +21,18 @@ function Driver() {
         completedIdsRef.current = completedIds;
     }, [completedIds]);
 
-    // ── Real-Time Telemetry & Simulation State ─────────────────────────────
     const [isSimulating, setIsSimulating] = useState(false);
     const [isLiveGps, setIsLiveGps] = useState(false);
     const [driverPosition, setDriverPosition] = useState(null);
     const [driverHeading, setDriverHeading] = useState(0);
     const [driverSpeed, setDriverSpeed] = useState(0);
     const [isDeviated, setIsDeviated] = useState(false);
-    const [mobileTab, setMobileTab] = useState("checklist"); // "checklist" | "map"
+    const [mobileTab, setMobileTab] = useState("checklist");
 
     const simulationIndexRef = useRef(0);
     const simulationTimerRef = useRef(null);
     const geoWatchIdRef = useRef(null);
 
-    // Refs to break circular callback dependencies
     const isLiveGpsRef = useRef(isLiveGps);
     useEffect(() => { isLiveGpsRef.current = isLiveGps; }, [isLiveGps]);
 
@@ -46,7 +42,6 @@ function Driver() {
     const publishedRouteRef = useRef(publishedRoute);
     useEffect(() => { publishedRouteRef.current = publishedRoute; }, [publishedRoute]);
 
-    // ── 1. Fetch Active Route & Persistent Progress from DB on Mount ───────
     useEffect(() => {
         let isMounted = true;
 
@@ -56,7 +51,7 @@ function Driver() {
                 if (!isMounted) return;
 
                 if (dbRoute && dbRoute.stops && dbRoute.stops.length > 0) {
-                    // Fetch road geometry polyline if needed
+
                     if (!dbRoute.osrmRoute || dbRoute.osrmRoute.length <= dbRoute.stops.length + 2) {
                         try {
                             const waypoints = [dbRoute.depot, ...dbRoute.stops.map(s => s.position), dbRoute.depot];
@@ -70,7 +65,6 @@ function Driver() {
                         }
                     }
 
-                    // Restore persisted stop completion from PostgreSQL
                     let completedSet = new Set();
                     if (dbRoute.id) {
                         const progress = await fetchRouteProgress(dbRoute.id);
@@ -107,7 +101,6 @@ function Driver() {
         return () => { isMounted = false; };
     }, []);
 
-    // ── 2. Listen for Real-Time Dispatch Broadcasts via WebSockets ────────
     useEffect(() => {
         async function handleNewRoute(newRoute) {
             if (newRoute && newRoute.stops && newRoute.stops.length > 0) {
@@ -123,7 +116,7 @@ function Driver() {
                     }
                 }
                 setPublishedRoute(newRoute);
-                setCompletedIds(new Set()); // Brand new route starts clean
+                setCompletedIds(new Set());
                 if (newRoute.depot) {
                     setDriverPosition(newRoute.depot);
                 }
@@ -134,28 +127,24 @@ function Driver() {
         return () => socket.off("dispatcher:route_published", handleNewRoute);
     }, []);
 
-    // ── Check if a stop is completed (string and number resilient) ────────
     const isStopCompleted = useCallback((stopId) => {
         return completedIds.has(stopId) ||
                completedIds.has(Number(stopId)) ||
                completedIds.has(String(stopId));
     }, [completedIds]);
 
-    // ── Unified Persistent Stop Completion Handler ────────────────────────
     const completeStop = useCallback(async (stopId, isDone = true) => {
         const route = publishedRouteRef.current;
         const routeId = route?.id || "default";
 
-        // Idempotency lock: avoid duplicate in-flight requests
         const lockKey = String(stopId);
         if (inFlightCompletionsRef.current.has(lockKey)) return;
         inFlightCompletionsRef.current.add(lockKey);
 
         try {
-            // 1. Persist to backend via REST API
+
             const res = await completeDriverStop(routeId, stopId, isDone);
-            
-            // 2. Update React state with normalized ID representations
+
             const serverCompletedIds = res?.completedStopIds || [stopId];
             const normalizedSet = new Set();
             serverCompletedIds.forEach(id => {
@@ -167,7 +156,6 @@ function Driver() {
             setCompletedIds(normalizedSet);
             setApiError(null);
 
-            // 3. Emit Socket.IO event for Dispatcher Control Tower synchronization
             socket.emit("driver:stop_completed", {
                 routeId,
                 stopId,
@@ -176,8 +164,7 @@ function Driver() {
             });
         } catch (err) {
             console.error("Delivery stop completion failed:", err);
-            
-            // Local optimistic fallback if network blip occurs
+
             setCompletedIds((prev) => {
                 const nextSet = new Set(prev);
                 if (isDone) {
@@ -205,7 +192,6 @@ function Driver() {
         }
     }, []);
 
-    // ── Broadcast Telemetry Helper ────────────────────────────────────────
     const broadcastTelemetry = useCallback((pos, heading = 0, speed = 0, deviated = false) => {
         setDriverPosition(pos);
         setDriverHeading(heading);
@@ -220,12 +206,10 @@ function Driver() {
         });
     }, []);
 
-    // ── Auto-Arrival Proximity Detection (Precise 40m Active Stop Radius) ──
     const checkAutoArrival = useCallback((currentPos) => {
         const route = publishedRouteRef.current;
         if (!route?.stops || !currentPos) return;
 
-        // Auto-arrival should ONLY trigger for the CURRENT active target stop
         const currentTarget = route.stops.find((s) => {
             const isDone = completedIdsRef.current.has(s.id) ||
                            completedIdsRef.current.has(Number(s.id)) ||
@@ -235,11 +219,10 @@ function Driver() {
 
         if (!currentTarget) return;
 
-        // If the driver is still at index 0 (the starting depot), avoid instant zero-tick completion
         if (simulationIndexRef.current === 0) return;
 
         const distKm = calculateDistance(currentPos, currentTarget.position);
-        const ARRIVAL_RADIUS_KM = 0.05; // 50m precise auto-arrival threshold
+        const ARRIVAL_RADIUS_KM = 0.05;
 
         if (distKm <= ARRIVAL_RADIUS_KM) {
             completeStop(currentTarget.id, true);
@@ -254,7 +237,6 @@ function Driver() {
         return deg >= 0 ? deg : deg + 360;
     }
 
-    // ── Simulation Engine ─────────────────────────────────────────────────
     const stopSimulation = useCallback(() => {
         if (simulationTimerRef.current) {
             clearInterval(simulationTimerRef.current);
@@ -292,7 +274,7 @@ function Driver() {
             const currentPos = polyline[idx];
             const nextPos = polyline[Math.min(idx + 1, polyline.length - 1)];
             const hdg = computeHeading(currentPos, nextPos);
-            const spd = Math.floor(Math.random() * 15) + 30; // 30-45 km/h
+            const spd = Math.floor(Math.random() * 15) + 30;
 
             broadcastTelemetry(currentPos, hdg, spd, false);
             checkAutoArrival(currentPos);
@@ -301,7 +283,6 @@ function Driver() {
         }, 1200);
     }, [broadcastTelemetry, checkAutoArrival, stopSimulation]);
 
-    // ── Simulate Route Detour (>500m off road path) ───────────────────────
     const simulateDetour = useCallback(() => {
         const route = publishedRouteRef.current;
         if (!route || !route.depot) {
@@ -311,12 +292,10 @@ function Driver() {
 
         stopSimulation();
 
-        // Place driver ~800m off-route near depot
         const detourPos = [route.depot[0] + 0.0075, route.depot[1] + 0.0075];
         broadcastTelemetry(detourPos, 45, 25, true);
     }, [broadcastTelemetry, stopSimulation]);
 
-    // ── Live Geolocation (Browser GPS) ────────────────────────────────────
     const stopLiveGps = useCallback(() => {
         if (geoWatchIdRef.current !== null) {
             navigator.geolocation.clearWatch(geoWatchIdRef.current);
@@ -359,7 +338,6 @@ function Driver() {
         );
     }, [broadcastTelemetry, checkAutoArrival, stopLiveGps, stopSimulation]);
 
-    // Cleanup timers on unmount
     useEffect(() => {
         return () => {
             if (simulationTimerRef.current) clearInterval(simulationTimerRef.current);
@@ -367,12 +345,10 @@ function Driver() {
         };
     }, []);
 
-    // ── Memoized Derived Values ───────────────────────────────────────────
     const stops = useMemo(() => publishedRoute?.stops || EMPTY_ARRAY, [publishedRoute?.stops]);
     const depot = useMemo(() => publishedRoute?.depot || null, [publishedRoute?.depot]);
     const osrmRoute = useMemo(() => publishedRoute?.osrmRoute || EMPTY_ARRAY, [publishedRoute?.osrmRoute]);
 
-    // Find the current target stop (first non-completed stop in sequence)
     const nextPendingStop = useMemo(() => {
         return stops.find((s) => !isStopCompleted(s.id)) || null;
     }, [stops, isStopCompleted]);
@@ -385,7 +361,6 @@ function Driver() {
     const isTourComplete = totalCount > 0 && completedCount >= totalCount;
     const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
-    // Next stop distance & ETA calculation
     let nextStopDistanceKm = null;
     let nextStopEtaMin = null;
     if (nextPendingStop && driverPosition) {
@@ -407,7 +382,6 @@ function Driver() {
     return (
         <div className="flex flex-col md:flex-row h-[calc(100vh-80px)] overflow-hidden bg-slate-950 text-slate-100 font-sans">
 
-            {/* ── MOBILE VIEW TAB SWITCHER ─────────────────────────── */}
             <div className="md:hidden flex bg-slate-900 border-b border-slate-800 p-1.5 gap-1.5 flex-shrink-0 z-20">
                 <button
                     onClick={() => setMobileTab("checklist")}
@@ -431,12 +405,10 @@ function Driver() {
                 </button>
             </div>
 
-            {/* ── DRIVER WORKFLOW SIDEBAR (Mobile-First Operations) ─── */}
             <aside className={`w-full md:w-[400px] lg:w-[420px] flex flex-col bg-slate-900 border-r border-slate-800 overflow-y-auto flex-shrink-0 ${
                 mobileTab === "map" ? "hidden md:flex" : "flex"
             }`}>
 
-                {/* Header */}
                 <div className="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
                     <div>
                         <h1 className="text-slate-100 font-bold text-sm tracking-tight flex items-center gap-1.5">
@@ -455,7 +427,6 @@ function Driver() {
 
                 <div className="p-3 space-y-3 flex-1">
 
-                    {/* Error Banner if API fails */}
                     {apiError && (
                         <div className="bg-red-950/80 border border-red-800 p-2.5 rounded text-xs text-red-200 font-mono flex items-center justify-between">
                             <span>⚠️ {apiError}</span>
@@ -468,7 +439,6 @@ function Driver() {
                         </div>
                     )}
 
-                    {/* ── CURRENT TARGET STOP HERO CARD ── */}
                     {nextPendingStop ? (
                         <div className="bg-slate-950 p-3.5 rounded border border-blue-600/60 space-y-2.5 shadow-lg">
                             <div className="flex items-center justify-between">
@@ -539,7 +509,6 @@ function Driver() {
                         </div>
                     ) : null}
 
-                    {/* ── ROUTE PROGRESS BAR ── */}
                     <div className="bg-slate-950 p-3 rounded border border-slate-800 space-y-1.5">
                         <div className="flex items-center justify-between text-xs font-mono">
                             <span className="text-slate-400">Route Progress</span>
@@ -555,7 +524,6 @@ function Driver() {
                         </div>
                     </div>
 
-                    {/* ── TELEMETRY & SIMULATION TOOLBAR ── */}
                     <div className="bg-slate-950 p-3 rounded border border-slate-800 space-y-2">
                         <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider block">
                             Telemetry & Simulation
@@ -596,7 +564,6 @@ function Driver() {
                         </button>
                     </div>
 
-                    {/* ── DELIVERY SEQUENCE CHECKLIST ── */}
                     <div className="space-y-1.5">
                         <div className="flex items-center justify-between px-1">
                             <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
@@ -624,7 +591,7 @@ function Driver() {
                                         }`}
                                     >
                                         <div className="flex items-center gap-2.5 truncate">
-                                            {/* Checkbox Icon */}
+
                                             <button
                                                 type="button"
                                                 onClick={() => completeStop(stop.id, !isDone)}
@@ -679,12 +646,10 @@ function Driver() {
 
             </aside>
 
-            {/* ── RIGHT MAIN MAP AREA ──────────────────────────────── */}
             <main className={`flex-1 flex flex-col relative h-full overflow-hidden min-w-0 ${
                 mobileTab === "checklist" ? "hidden md:flex" : "flex"
             }`}>
 
-                {/* Telemetry HUD Badge (Crisp Data Chip) */}
                 <div className="absolute top-3 right-3 z-[999] bg-slate-900/95 border border-slate-700 rounded px-3 py-1.5 shadow-xl text-xs font-mono flex items-center gap-3">
                     <div>
                         <span className="text-slate-400">SPEED: </span>
@@ -701,7 +666,6 @@ function Driver() {
                     </span>
                 </div>
 
-                {/* Leaflet Map */}
                 <MapView
                     stops={stops}
                     depot={depot}

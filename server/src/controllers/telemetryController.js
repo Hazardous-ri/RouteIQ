@@ -1,7 +1,5 @@
 import { store } from "../models/store.js";
 
-// ─── Telemetry Controller ──────────────────────────────────────────────────
-
 export const getTelemetry = (req, res) => {
     try {
         const telemetry = store.getDriverTelemetry();

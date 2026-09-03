@@ -9,21 +9,13 @@ import MainLayout from "../layouts/MainLayout";
 import AuthLayout from "../layouts/AuthLayout";
 import ProtectedRoute from "../components/ProtectedRoute";
 
-// ─── Frontend Page Router (React Router v7) ────────────────────────────────
-//
-// WHAT THIS DOES:
-//   Maps browser URLs (client-side routes) to React page components and
-//   applies Role-Based ProtectedRoute guards.
-// ───────────────────────────────────────────────────────────────────────────
-
 export function AppRoutes() {
     return (
         <Routes>
-            {/* Main Application Layout (Navbar + Content) */}
+
             <Route element={<MainLayout />}>
                 <Route path="/" element={<Home />} />
-                
-                {/* Dispatcher Portal - Restricted to Dispatchers */}
+
                 <Route
                     path="/dispatcher"
                     element={
@@ -33,7 +25,6 @@ export function AppRoutes() {
                     }
                 />
 
-                {/* Driver Portal - Accessible to Drivers and Dispatchers */}
                 <Route
                     path="/driver"
                     element={
@@ -44,13 +35,11 @@ export function AppRoutes() {
                 />
             </Route>
 
-            {/* Auth Layout (Login & Register Screens) */}
             <Route element={<AuthLayout />}>
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
             </Route>
 
-            {/* 404 Catch-All */}
             <Route path="*" element={<NotFound />} />
         </Routes>
     );

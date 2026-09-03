@@ -1,13 +1,3 @@
-// ─── StopList Component (Enterprise Operational Queue) ─────────────────────
-//
-// PROPS:
-//   stops        → array of stop objects
-//   onEdit       → function(stop)
-//   onDelete     → function(id)
-//   onEditStop   → alias for onEdit
-//   onDeleteStop → alias for onDelete
-// ───────────────────────────────────────────────────────────────────────────
-
 function StopList({ stops = [], onDelete, onEdit, onDeleteStop, onEditStop }) {
     const handleEdit = onEdit || onEditStop || (() => {});
     const handleDelete = onDelete || onDeleteStop || (() => {});
@@ -25,7 +15,7 @@ function StopList({ stops = [], onDelete, onEdit, onDeleteStop, onEditStop }) {
 
     return (
         <div className="space-y-1.5">
-            {/* Header row */}
+
             <div className="flex items-center justify-between px-1 text-[11px] font-mono text-slate-400 uppercase tracking-wider">
                 <span>Delivery Queue</span>
                 <span className="font-semibold text-slate-300 bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700">
@@ -33,7 +23,6 @@ function StopList({ stops = [], onDelete, onEdit, onDeleteStop, onEditStop }) {
                 </span>
             </div>
 
-            {/* List Table */}
             <div className="space-y-1 max-h-64 overflow-y-auto pr-1">
                 {stops.map((stop, index) => {
                     const isUrgent = stop.priority === "urgent";
@@ -45,11 +34,11 @@ function StopList({ stops = [], onDelete, onEdit, onDeleteStop, onEditStop }) {
                             key={stop.id || index}
                             className="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 hover:border-slate-700 p-2 rounded transition-colors group"
                         >
-                            {/* Left: Sequence & Info */}
+
                             <div className="flex items-center gap-2.5 min-w-0">
                                 <span className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded border ${
-                                    isUrgent 
-                                        ? "bg-red-950/60 text-red-400 border-red-800/80" 
+                                    isUrgent
+                                        ? "bg-red-950/60 text-red-400 border-red-800/80"
                                         : "bg-slate-800 text-slate-300 border-slate-700"
                                 }`}>
                                     {seqNum}
@@ -79,7 +68,6 @@ function StopList({ stops = [], onDelete, onEdit, onDeleteStop, onEditStop }) {
                                 </div>
                             </div>
 
-                            {/* Right: Operational Actions */}
                             <div className="flex items-center gap-1 flex-shrink-0">
                                 <button
                                     type="button"

@@ -41,8 +41,7 @@ function Navbar() {
     return (
         <header className="sticky top-0 z-[1500] bg-slate-900 border-b border-slate-800 px-4 lg:px-6 py-2.5">
             <div className="max-w-[1920px] mx-auto flex items-center justify-between">
-                
-                {/* Brand & Nav */}
+
                 <div className="flex items-center gap-6">
                     <Link to="/" className="flex items-center gap-2">
                         <div className="w-7 h-7 rounded bg-blue-600 flex items-center justify-center text-white font-bold text-xs tracking-wider">
@@ -53,7 +52,6 @@ function Navbar() {
                         </span>
                     </Link>
 
-                    {/* Desktop Navigation Tabs */}
                     <nav className="hidden md:flex items-center gap-1 border-l border-slate-800 pl-5">
                         {navLinks.map((link) => {
                             const isActive = location.pathname === link.path;
@@ -74,10 +72,8 @@ function Navbar() {
                     </nav>
                 </div>
 
-                {/* Right Side Status & Auth */}
                 <div className="flex items-center gap-3">
-                    
-                    {/* WebSocket Telemetry Status */}
+
                     <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border ${
                         isConnected
                             ? "bg-emerald-950/40 text-emerald-400 border-emerald-800/50"
@@ -87,7 +83,6 @@ function Navbar() {
                         <span>{isConnected ? "WS Connected" : "WS Disconnected"}</span>
                     </div>
 
-                    {/* Authenticated User Status */}
                     {isAuthenticated && user ? (
                         <div className="flex items-center gap-2">
                             <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-800 border border-slate-700 rounded text-xs text-slate-300">
@@ -122,7 +117,6 @@ function Navbar() {
                         </div>
                     )}
 
-                    {/* Mobile Hamburger Toggle */}
                     <button
                         onClick={() => setIsMobileMenuOpen((prev) => !prev)}
                         className="md:hidden p-1.5 rounded bg-slate-800 border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
@@ -134,7 +128,6 @@ function Navbar() {
 
             </div>
 
-            {/* Mobile Dropdown Menu */}
             {isMobileMenuOpen && (
                 <div className="md:hidden mt-2.5 pt-2.5 border-t border-slate-800 flex flex-col gap-1">
                     {navLinks.map((link) => {

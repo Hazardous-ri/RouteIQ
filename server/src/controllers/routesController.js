@@ -1,7 +1,5 @@
 import routeRepository from "../db/repositories/routeRepository.js";
 
-// ─── Routes Controller (Persistent Dispatch & Driver Progress API) ────────
-
 export const getPublishedRoute = async (req, res) => {
     try {
         const route = await routeRepository.getPublished();
@@ -41,7 +39,6 @@ export const completeRouteStop = async (req, res) => {
             driverId: req.user?.id || null
         });
 
-        // Broadcast real-time stop completion event via Socket.IO
         const io = req.app.get("io");
         if (io) {
             io.emit("dispatcher:stop_updated", {
@@ -81,7 +78,6 @@ export const publishRoute = async (req, res) => {
             createdBy: req.user?.id || null
         });
 
-        // Broadcast to all connected clients via Socket.IO
         const io = req.app.get("io");
         if (io) {
             io.emit("dispatcher:route_published", routePayload);

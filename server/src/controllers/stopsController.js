@@ -1,7 +1,5 @@
 import stopRepository from "../db/repositories/stopRepository.js";
 
-// ─── Stops Controller ──────────────────────────────────────────────────────
-
 export const getStops = async (req, res) => {
     try {
         const stops = await stopRepository.getAll();

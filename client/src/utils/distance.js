@@ -15,7 +15,6 @@ function calculateDistance(position1, position2) {
 
     if (lat1 === lat2 && lon1 === lon2) return 0;
 
-    // Degrees → Radians
     const toRadians = (degree) => (degree * Math.PI) / 180;
 
     const φ1 = toRadians(lat1);
@@ -24,7 +23,6 @@ function calculateDistance(position1, position2) {
     const Δφ = toRadians(lat2 - lat1);
     const Δλ = toRadians(lon2 - lon1);
 
-    // Haversine Formula
     const a =
         Math.sin(Δφ / 2) ** 2 +
         Math.cos(φ1) *
@@ -33,7 +31,7 @@ function calculateDistance(position1, position2) {
 
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
-    const R = 6371; // radius of earth in kilometers
+    const R = 6371;
 
     return R * c;
 }

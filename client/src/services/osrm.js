@@ -1,19 +1,7 @@
 import calculateDistance from "../utils/distance";
 
-// ─── OSRM Road-Network Routing & Distance Matrix Service ───────────────────
-//
-// WHAT IT DOES:
-//   1. Fetches pairwise road distance/duration matrix (OSRM Table API)
-//   2. Caches matrices in-memory to prevent rate-limiting public demo servers
-//   3. Falls back gracefully to Haversine straight-line distance if offline
-//   4. Fetches exact GeoJSON driving geometry for Leaflet map polylines
-//
-// NOTE: Leaflet uses [latitude, longitude], OSRM uses [longitude, latitude].
-// ───────────────────────────────────────────────────────────────────────────
-
 const OSRM_BASE_URL = "https://router.project-osrm.org";
 
-// In-memory LRU-style caches
 const matrixCache = new Map();
 const routeCache = new Map();
 const MAX_CACHE_SIZE = 150;
@@ -32,7 +20,6 @@ function getCoordsKey(waypoints) {
         .join(";");
 }
 
-// ─── 1. Pairwise Distance & Duration Matrix API ────────────────────────────
 export async function fetchDistanceMatrix(waypoints) {
     if (!waypoints || waypoints.length < 2) {
         return {
@@ -48,13 +35,13 @@ export async function fetchDistanceMatrix(waypoints) {
     }
 
     try {
-        // OSRM Table API expects: lon,lat;lon,lat;...
+
         const coordsString = waypoints
             .map((p) => `${p[1]},${p[0]}`)
             .join(";");
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
 
         const url = `${OSRM_BASE_URL}/table/v1/driving/${coordsString}?annotations=distance,duration`;
         const res = await fetch(url, { signal: controller.signal });
@@ -67,7 +54,6 @@ export async function fetchDistanceMatrix(waypoints) {
             throw new Error(`OSRM Table API failed: ${data.code || "No distances"}`);
         }
 
-        // Convert distances from meters to km, durations from seconds to minutes
         const distancesKm = data.distances.map((row) =>
             row.map((val) => (val !== null ? Math.round((val / 1000) * 100) / 100 : 99999))
         );
@@ -88,7 +74,6 @@ export async function fetchDistanceMatrix(waypoints) {
     } catch (err) {
         console.warn("⚠️ OSRM Table API unavailable, using Haversine distance matrix fallback:", err.message);
 
-        // Fallback: Build synthetic Haversine distance matrix
         const n = waypoints.length;
         const distances = Array.from({ length: n }, () => Array(n).fill(0));
         const durations = Array.from({ length: n }, () => Array(n).fill(0));
@@ -101,7 +86,7 @@ export async function fetchDistanceMatrix(waypoints) {
                 } else {
                     const distKm = calculateDistance(waypoints[i], waypoints[j]);
                     distances[i][j] = Math.round(distKm * 100) / 100;
-                    // Estimate ~30 km/h urban speed -> 2 minutes per km
+
                     durations[i][j] = Math.round(distKm * 2 * 10) / 10;
                 }
             }
@@ -118,17 +103,6 @@ export async function fetchDistanceMatrix(waypoints) {
     }
 }
 
-// ─── 2. Driving Route Geometry API ─────────────────────────────────────────
-//
-// FLOW:
-//   depot → stop1 → stop2 → ... → stopN → depot
-//           ↓
-//   OSRM Route API (geometries=geojson)
-//           ↓
-//   [lon, lat] → converted to Leaflet [lat, lon]
-//           ↓
-//   High-resolution road polyline
-// ───────────────────────────────────────────────────────────────────────────
 export async function getDrivingRoute(waypoints) {
     if (!waypoints || waypoints.length < 2) {
         return { routePositions: [], distance: 0, duration: 0, source: "empty" };
@@ -140,13 +114,13 @@ export async function getDrivingRoute(waypoints) {
     }
 
     try {
-        // Format coordinates: lon,lat;lon,lat;...
+
         const coordsString = waypoints
             .map((point) => `${point[1]},${point[0]}`)
             .join(";");
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
 
         const url = `${OSRM_BASE_URL}/route/v1/driving/${coordsString}?overview=full&geometries=geojson&continue_straight=default`;
         const response = await fetch(url, { signal: controller.signal });
@@ -162,8 +136,7 @@ export async function getDrivingRoute(waypoints) {
 
         const route = data.routes[0];
         const geoJsonCoords = route.geometry.coordinates;
-        
-        // Convert GeoJSON [longitude, latitude] to Leaflet [latitude, longitude]
+
         const leafletCoords = geoJsonCoords.map((coord) => [coord[1], coord[0]]);
         const distanceKm = Math.round((route.distance / 1000) * 100) / 100;
         const durationMin = Math.round((route.duration / 60) * 10) / 10;

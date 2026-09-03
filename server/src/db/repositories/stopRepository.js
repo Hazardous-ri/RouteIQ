@@ -1,8 +1,6 @@
 import { query, isDbConnected, getPool } from "../connection.js";
 import { store } from "../../models/store.js";
 
-// ─── Stop Repository (Unified Database + In-Memory Access) ─────────────────
-
 export const stopRepository = {
     async getAll() {
         if (isDbConnected()) {

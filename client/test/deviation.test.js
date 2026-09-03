@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { checkRouteDeviation } from "../src/utils/deviation";
 
 describe("Cross-Track Deviation Detection Engine", () => {
-    // A straight route segment from NYC 40.7500,-73.9800 to 40.7600,-73.9800
+
     const route = [
         [40.7500, -73.9800],
         [40.7600, -73.9800],
@@ -10,7 +10,7 @@ describe("Cross-Track Deviation Detection Engine", () => {
     ];
 
     it("should report 0m deviation and isDeviated=false for vehicle exactly on segment", () => {
-        const vehiclePos = [40.7550, -73.9800]; // midpoint of segment 1
+        const vehiclePos = [40.7550, -73.9800];
         const result = checkRouteDeviation(vehiclePos, route, 500);
 
         expect(result.isDeviated).toBe(false);
@@ -18,7 +18,7 @@ describe("Cross-Track Deviation Detection Engine", () => {
     });
 
     it("should report isDeviated=false for vehicle within the 500m threshold", () => {
-        // ~200 meters east
+
         const vehiclePos = [40.7550, -73.9780];
         const result = checkRouteDeviation(vehiclePos, route, 500);
 
@@ -27,7 +27,7 @@ describe("Cross-Track Deviation Detection Engine", () => {
     });
 
     it("should report isDeviated=true for vehicle 1km away from route", () => {
-        // ~1.5 km west
+
         const vehiclePos = [40.7550, -73.9600];
         const result = checkRouteDeviation(vehiclePos, route, 500);
 

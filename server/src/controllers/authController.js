@@ -3,13 +3,10 @@ import jwt from "jsonwebtoken";
 import { JWT_SECRET, JWT_EXPIRES_IN } from "../config/constants.js";
 import userRepository from "../db/repositories/userRepository.js";
 
-// ─── Authentication Controller ─────────────────────────────────────────────
-
 export const register = async (req, res) => {
     try {
         const { name, email, password, role = "dispatcher" } = req.body;
 
-        // Validation
         if (!name || typeof name !== "string" || !name.trim()) {
             return res.status(400).json({ error: "Name is required." });
         }
@@ -23,16 +20,13 @@ export const register = async (req, res) => {
             return res.status(400).json({ error: "Role must be either 'dispatcher' or 'driver'." });
         }
 
-        // Check if user already exists
         const existing = await userRepository.findByEmail(email);
         if (existing) {
             return res.status(409).json({ error: "An account with this email already exists." });
         }
 
-        // Hash password
         const passwordHash = await bcrypt.hash(password, 10);
 
-        // Create user
         const newUser = await userRepository.create({
             name: name.trim(),
             email: email.trim().toLowerCase(),
@@ -40,7 +34,6 @@ export const register = async (req, res) => {
             role
         });
 
-        // Generate JWT token
         const token = jwt.sign(
             { id: newUser.id, name: newUser.name, email: newUser.email, role: newUser.role },
             JWT_SECRET,
