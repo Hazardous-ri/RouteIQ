@@ -3,7 +3,7 @@ import { Server } from "socket.io";
 import { PORT, CORS_CONFIG } from "./src/config/constants.js";
 import { createApp } from "./src/app.js";
 import { registerSocketHandlers } from "./src/sockets/socketHandler.js";
-import { initDb, getPool } from "./src/db/connection.js";
+import { initDb, getPool, assertProductionDatabase } from "./src/db/connection.js";
 
 const app = createApp();
 const server = http.createServer(app);
@@ -14,14 +14,18 @@ app.set("io", io);
 registerSocketHandlers(io);
 
 async function startServer() {
-    await initDb();
+    const dbConnected = await initDb();
+    assertProductionDatabase(dbConnected);
 
     server.listen(PORT, "0.0.0.0", () => {
         console.log(`🚀 RouteIQ Server listening on port ${PORT}`);
     });
 }
 
-startServer();
+startServer().catch((err) => {
+    console.error(`❌ RouteIQ startup failed: ${err.message}`);
+    process.exit(1);
+});
 
 function gracefulShutdown(signal) {
     console.log(`\n🛑 Received ${signal}. Shutting down RouteIQ server gracefully...`);

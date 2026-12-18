@@ -5,7 +5,10 @@ import userRepository from "../db/repositories/userRepository.js";
 
 export const register = async (req, res) => {
     try {
-        const { name, email, password, role = "dispatcher" } = req.body;
+        const { name, email, password, role: requestedRole } = req.body;
+        const role = process.env.NODE_ENV === "production"
+            ? "driver"
+            : requestedRole === undefined ? "dispatcher" : requestedRole;
 
         if (!name || typeof name !== "string" || !name.trim()) {
             return res.status(400).json({ error: "Name is required." });
@@ -16,8 +19,11 @@ export const register = async (req, res) => {
         if (!password || password.length < 6) {
             return res.status(400).json({ error: "Password must be at least 6 characters long." });
         }
-        if (!["dispatcher", "driver"].includes(role)) {
+        if (requestedRole !== undefined && !["dispatcher", "driver"].includes(requestedRole)) {
             return res.status(400).json({ error: "Role must be either 'dispatcher' or 'driver'." });
+        }
+        if (process.env.NODE_ENV === "production" && requestedRole === "dispatcher") {
+            return res.status(403).json({ error: "Dispatcher accounts must be provisioned by an administrator." });
         }
 
         const existing = await userRepository.findByEmail(email);

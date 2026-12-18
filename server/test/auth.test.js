@@ -2,6 +2,8 @@ import { test, describe, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "http";
 import { createApp } from "../src/app.js";
+import { resolveJwtSecret } from "../src/config/constants.js";
+import { assertProductionDatabase } from "../src/db/connection.js";
 
 const app = createApp();
 const server = http.createServer(app);
@@ -11,6 +13,28 @@ describe("Authentication & RBAC Middleware API Tests", () => {
     let baseUrl;
     let dispatcherToken;
     let driverToken;
+
+    test("production JWT configuration requires a strong secret", () => {
+        assert.throws(
+            () => resolveJwtSecret({ NODE_ENV: "production" }),
+            /JWT_SECRET must be set/
+        );
+        assert.throws(
+            () => resolveJwtSecret({ NODE_ENV: "production", JWT_SECRET: "short" }),
+            /at least 32 bytes/
+        );
+        const secret = "a".repeat(32);
+        assert.equal(resolveJwtSecret({ NODE_ENV: "production", JWT_SECRET: secret }), secret);
+    });
+
+    test("production startup refuses the in-memory data store", () => {
+        assert.throws(
+            () => assertProductionDatabase(false, "production"),
+            /PostgreSQL is required in production/
+        );
+        assert.doesNotThrow(() => assertProductionDatabase(true, "production"));
+        assert.doesNotThrow(() => assertProductionDatabase(false, "development"));
+    });
 
     test("setup test server", async () => {
         await new Promise((resolve) => {
@@ -41,6 +65,31 @@ describe("Authentication & RBAC Middleware API Tests", () => {
         assert.equal(data.user.role, "dispatcher");
         assert.equal(data.user.email, uniqueEmail);
         dispatcherToken = data.token;
+    });
+
+    test("production registration cannot self-assign the dispatcher role", async () => {
+        const originalNodeEnv = process.env.NODE_ENV;
+        process.env.NODE_ENV = "production";
+        try {
+            const res = await fetch(`${baseUrl}/auth/register`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: "Unprovisioned Dispatcher",
+                    email: `production.dispatcher.${Date.now()}@routeiq.com`,
+                    password: "securePassword123",
+                    role: "dispatcher"
+                })
+            });
+            assert.equal(res.status, 403);
+            assert.match((await res.json()).error, /provisioned by an administrator/);
+        } finally {
+            if (originalNodeEnv === undefined) {
+                delete process.env.NODE_ENV;
+            } else {
+                process.env.NODE_ENV = originalNodeEnv;
+            }
+        }
     });
 
     test("POST /api/auth/register should reject duplicate email with 409", async () => {

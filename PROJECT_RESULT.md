@@ -131,6 +131,10 @@ RouteIQ/
 
 ## 🔑 Quick Demo Credentials
 
+These accounts are for local in-memory development only. Production requires
+PostgreSQL and a unique JWT secret; public registrations cannot create
+dispatcher accounts.
+
 | Role | Email | Password | Allowed Access |
 | :--- | :--- | :--- | :--- |
 | **Dispatcher** | `dispatcher@routeiq.com` | `password123` | Full access to Dispatcher Hub, Stop Management, Route Publishing |
