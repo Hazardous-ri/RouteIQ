@@ -1,9 +1,26 @@
 import dotenv from "dotenv";
+import { randomBytes } from "node:crypto";
 dotenv.config();
 
 export const PORT = process.env.PORT || 4000;
 export const DATABASE_URL = process.env.DATABASE_URL || null;
-export const JWT_SECRET = process.env.JWT_SECRET || "routeiq_super_secret_jwt_key_2026";
+
+export function resolveJwtSecret(env = process.env) {
+    const secret = env.JWT_SECRET?.trim();
+    if (env.NODE_ENV === "production") {
+        if (!secret) {
+            throw new Error("JWT_SECRET must be set in production.");
+        }
+        if (Buffer.byteLength(secret, "utf8") < 32) {
+            throw new Error("JWT_SECRET must contain at least 32 bytes in production.");
+        }
+        return secret;
+    }
+
+    return secret || randomBytes(32).toString("base64url");
+}
+
+export const JWT_SECRET = resolveJwtSecret();
 export const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 export const OSRM_BASE_URL = process.env.OSRM_BASE_URL || "https://router.project-osrm.org";
 

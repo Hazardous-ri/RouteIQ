@@ -68,6 +68,11 @@ Stops | Avg Naive | Avg NN    | Avg 2-Opt  | Avg Reduc % | Min Reduc % | Max Red
 
 ## 🔑 Quick Demo Credentials
 
+These accounts are available only in local development when no database is
+configured. Do not use these public demo credentials in production. Production
+requires PostgreSQL and a unique JWT secret; public registrations receive the
+driver role, while dispatcher accounts must be provisioned by an administrator.
+
 | Role | Email | Password | Allowed Access |
 | :--- | :--- | :--- | :--- |
 | **Dispatcher** | `dispatcher@routeiq.com` | `password123` | Full access to Dispatcher Hub, Stop Management, Route Publishing |
@@ -99,20 +104,28 @@ npm run benchmark
 
 ## 🛠️ Quick Start
 
+### Local development (in-memory data)
+
 ```bash
-# 1. Start Server
 cd server
 npm install
 node server.js
 
-# 2. Start Client
+# In a second terminal:
 cd client
 npm install
 npm run dev
 ```
 
-Or run via Docker Compose:
+### Docker Compose (PostgreSQL)
+
+Copy the root environment template and set **different**, randomly generated
+values for `POSTGRES_PASSWORD` and `JWT_SECRET` (for example, generate each with
+`openssl rand -hex 32`). Compose refuses to start if either value is missing.
+
 ```bash
+cp .env.example .env
+# Edit .env and set both values before continuing.
 docker-compose up --build
 ```
 

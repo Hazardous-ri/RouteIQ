@@ -12,6 +12,12 @@ const { Pool } = pg;
 let pool = null;
 let isConnected = false;
 
+export function assertProductionDatabase(connected, environment = process.env.NODE_ENV) {
+    if (environment === "production" && !connected) {
+        throw new Error("PostgreSQL is required in production; refusing to start with in-memory data.");
+    }
+}
+
 if (DATABASE_URL) {
     pool = new Pool({
         connectionString: DATABASE_URL,
